@@ -301,6 +301,7 @@ const CARRIERS={MSC:'MSC',MAERSK:'Maersk',CMACGM:'CMA CGM',HAPAG:'Hapag-Lloyd',O
 const OWNER_HINTS={MSCU:'MSC',MEDU:'MSC',MAEU:'MAERSK',MRKU:'MAERSK',CMAU:'CMACGM',HLCU:'HAPAG',OOLU:'OOCL',COSU:'COSCO',EGLV:'EVERGREEN',ONEU:'ONE',YMLU:'YANGMING',HMMU:'HMM',HDMU:'HMM',ZIMU:'ZIM',PCIU:'PIL',WHLU:'WANHAI',SCIU:'SCAC:SCIU'};
 const TRACKING_URLS={MSC:'https://www.msc.com/en/track-a-shipment',MAERSK:'https://www.maersk.com/tracking/',CMACGM:'https://www.cma-cgm.com/ebusiness/tracking',HAPAG:'https://www.hapag-lloyd.com/en/online-business/track/track-by-container-solution.html',OOCL:'https://www.oocl.com/eng/ourservices/eservices/cargotracking/Pages/cargotracking.aspx',COSCO:'https://elines.coscoshipping.com/ebusiness/cargoTracking',EVERGREEN:'https://www.shipmentlink.com/servlet/TDB1_CargoTracking.do',ONE:'https://www.one-line.com/one-ecom/manage-shipment/cargo-tracking'};
 function carrierHint(number){return OWNER_HINTS[String(number||'').trim().toUpperCase().slice(0,4)]||''}
+// SCI uses the generic SCAC:SCIU tracking override supported by the Edge Function.
 const SCAC={MSCU:'MSC',MAEU:'MAERSK',CMDU:'CMACGM',HLCU:'HAPAG',OOLU:'OOCL',COSU:'COSCO',EGLV:'EVERGREEN',ONEY:'ONE',YMLU:'YANGMING',HDMU:'HMM',ZIMU:'ZIM',PCIU:'PIL',WHLC:'WANHAI',SCIU:'SCAC:SCIU'};
 function carrierOptions(list){const options={...CARRIERS};for(const l of list){const code=l.codes?.[0];if(code){const key=l.codes.find(c=>SCAC[c]);if(!key)options['SCAC:'+code]=l.name;}}return options;}
 function recommendedCarrier(number,list,loaded){
