@@ -15,13 +15,26 @@ Deno.serve(async(req:Request)=>{
  if(authError||!user)return reply({message:"Unauthorized"},401);
  const approved=await db.rpc("is_app_user");
  if(approved.error||approved.data!==true)return reply({message:"Forbidden"},403);
- let id:string;try{const body=await req.json();id=body.containerId;if(body.manual!==true)return reply({message:"Gebruik de handmatige trackingknop."},400);}catch{return reply({message:"Invalid request"},400);}
+ let body:any;try{body=await req.json();}catch{return reply({message:"Invalid request"},400);}
+ if(body?.action==="sealines"){
+  const apiKey=Deno.env.get("SAFECUBE_API_KEY")?.trim();
+  if(!apiKey)return reply({message:"Safecube nog niet geconfigureerd."},503);
+  try{
+   const r=await fetch("https://api.sinay.ai/container-tracking/api/v2/sealines",{headers:{API_KEY:apiKey,accept:"application/json"},signal:AbortSignal.timeout(15000)});
+   if(!r.ok)return reply({message:"Rederijlijst niet beschikbaar."},503);
+   const payload=await r.json();
+   if(!Array.isArray(payload?.sealines))return reply({message:"Rederijlijst niet beschikbaar."},503);
+   const sealines=payload.sealines.filter((x:any)=>x?.active===true&&x?.activeTypes?.ct===true&&x?.maintenance!==true&&typeof x.name==="string"&&Array.isArray(x.scacCodes)).map((x:any)=>({name:x.name.slice(0,200),codes:x.scacCodes.filter((v:any)=>typeof v==="string"&&/^[A-Z0-9]{4}$/.test(v)),prefixes:Array.isArray(x.prefixes)?x.prefixes.filter((v:any)=>typeof v==="string"&&/^[A-Z]{3,4}$/.test(v)):[]}));
+   return reply({sealines});
+  }catch{return reply({message:"Rederijlijst niet beschikbaar."},503);}
+ }
+ const id=body?.containerId;if(body?.manual!==true)return reply({message:"Gebruik de handmatige trackingknop."},400);
  if(typeof id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({message:"Invalid container"},400);
  const {data:c,error}=await db.from("containers").select("id,container_number,eta,vessel,archived,created_at,tracking_snapshot,carrier_override").eq("id",id).single();
  if(error||!c)return reply({message:"Container not found"},404);
  if(c.archived)return reply({message:"Deze container is gearchiveerd."});
  const codes:Record<string,string>={MSC:"MSCU",MAERSK:"MAEU",CMACGM:"CMDU",HAPAG:"HLCU",OOCL:"OOLU",COSCO:"COSU",EVERGREEN:"EGLV",ONE:"ONEY",YANGMING:"YMLU",HMM:"HDMU",ZIM:"ZIMU",PIL:"PCIU",WANHAI:"WHLC"};
- const sealine=Object.hasOwn(codes,c.carrier_override)?codes[c.carrier_override]:null;
+ const sealine=Object.hasOwn(codes,c.carrier_override)?codes[c.carrier_override]:typeof c.carrier_override==="string"&&/^SCAC:[A-Z0-9]{4}$/.test(c.carrier_override)?c.carrier_override.slice(5):null;
 
  const n=String(c.container_number).trim().toUpperCase();
  if(!/^[A-Z]{4}[0-9]{7}$/.test(n))return reply({message:"Containernummer niet geschikt voor automatische tracking."});
