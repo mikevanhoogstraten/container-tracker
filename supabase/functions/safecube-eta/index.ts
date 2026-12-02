@@ -15,26 +15,30 @@ Deno.serve(async(req:Request)=>{
  if(authError||!user)return reply({message:"Unauthorized"},401);
  const approved=await db.rpc("is_app_user");
  if(approved.error||approved.data!==true)return reply({message:"Forbidden"},403);
- let id:string;try{id=(await req.json()).containerId;}catch{return reply({message:"Invalid request"},400);}
+ let id:string;let retry=false;try{const body=await req.json();id=body.containerId;retry=body.retry===true;}catch{return reply({message:"Invalid request"},400);}
  if(typeof id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({message:"Invalid container"},400);
  const {data:c,error}=await db.from("containers").select("id,container_number,eta,archived,created_at").eq("id",id).single();
  if(error||!c)return reply({message:"Container not found"},404);
- if(c.eta||c.archived||Date.parse(c.created_at)<Date.parse(cutoff)||Date.now()-Date.parse(c.created_at)>15*60*1000)return reply({message:"Alleen nieuwe actieve containers zonder ETA kunnen aan de proef deelnemen."});
+ if(c.eta||c.archived||(!retry&&(Date.parse(c.created_at)<Date.parse(cutoff)||Date.now()-Date.parse(c.created_at)>15*60*1000)))return reply({message:"Alleen nieuwe actieve containers zonder ETA kunnen aan de proef deelnemen."});
  const n=String(c.container_number).trim().toUpperCase();
  if(!/^[A-Z]{4}[0-9]{7}$/.test(n))return reply({message:"Containernummer niet geschikt voor automatische tracking."});
- const apiKey=Deno.env.get("SAFECUBE_API_KEY");
+ const apiKey=Deno.env.get("SAFECUBE_API_KEY")?.trim();
  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!apiKey||!serviceKey)return reply({message:"Safecube nog niet geconfigureerd."},503);
  const admin=createClient(url,serviceKey,{auth:{persistSession:false}});
  // A unique container id plus two unique slots prevent duplicate or excess lookups, including concurrent submissions.
  let slot=0;
- for(const candidate of [1,2]){
+ if(retry){
+  const claim=await admin.from("safecube_eta_pilot").update({outcome:"retry_pending",attempted_at:new Date().toISOString()}).eq("container_id",id).eq("outcome","provider_http_401").select("slot").maybeSingle();
+  if(claim.error)return reply({message:"Herhaalaanvraag kon niet worden geregistreerd."},503);
+  slot=claim.data?.slot||0;
+ }else for(const candidate of [1,2]){
   const reservation=await admin.from("safecube_eta_pilot").insert({slot:candidate,container_id:id});
   if(!reservation.error){slot=candidate;break;}
   if(reservation.error.code!=="23505")return reply({message:"Proefregistratie mislukt."},503);
  }
  if(!slot)return reply({message:"De proeflimiet is bereikt of deze container is al opgevraagd."});
- const finish=async(outcome:string)=>{await admin.from("safecube_eta_pilot").update({outcome}).eq("slot",slot).eq("container_id",id);};
+ const finish=async(outcome:string)=>{await admin.from("safecube_eta_pilot").update({outcome:retry?"retry_"+outcome:outcome}).eq("slot",slot).eq("container_id",id);};
  try{
   const endpoint=new URL("https://api.sinay.ai/container-tracking/api/v2/shipment");
   endpoint.search=new URLSearchParams({shipmentNumber:n,shipmentType:"CT",route:"false",ais:"false"}).toString();
