@@ -68,8 +68,8 @@ article{border-color:var(--line);border-radius:var(--radius);box-shadow:0 2px 6p
 .tracker-card-dates small,.tracker-card-suppliers>small{display:block;font-size:11px;letter-spacing:0}
 .tracker-card-dates strong{display:block;font-size:14px;margin-top:2px;color:#153a67}
 .tracker-card-meta{display:grid;gap:4px;margin:0;font-size:12px}
-.tracker-card-meta div{display:grid;grid-template-columns:38px minmax(0,1fr)}
-.tracker-card-meta dt{color:var(--muted)}
+.tracker-card-meta div{display:grid;grid-template-columns:48px minmax(0,1fr)}
+.tracker-card-meta dt{color:var(--muted);white-space:nowrap}
 .tracker-card-meta dd{margin:0;overflow-wrap:anywhere;font-weight:620}
 .tracker-card-status{display:flex;flex-wrap:wrap;gap:4px 9px;border-block:1px solid var(--line);padding:7px 0}
 .tracker-card-suppliers{flex:1;min-width:0}
@@ -101,3 +101,11 @@ article{border-color:var(--line);border-radius:var(--radius);box-shadow:0 2px 6p
 .tracker-transport summary{cursor:pointer;font-size:16px;font-weight:740}
 .tracker-detail-safecube{margin-bottom:13px}
 .tracker-detail-safecube h4{margin:0}
+
+/* Rederijlogo’s dienen als herkenning; de naam blijft altijd leesbaar. */
+.tracker-carrier-brand{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-width:0;vertical-align:middle}
+.tracker-carrier-brand img{flex:none;width:auto;height:20px;max-width:62px;padding:2px;object-fit:contain;background:#fff;border-radius:4px}
+.tracker-carrier-brand span{min-width:0;overflow-wrap:anywhere}
+.tracker-card-meta .tracker-card-carrier{align-items:center}
+.tracker-card-carrier dt{padding-right:3px}
+.tracker-overview-carrier{margin:5px 0 9px;font-size:13px;font-weight:650}

@@ -1,4 +1,6 @@
 import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
+import CarrierBrand from './CarrierBrand.jsx';
+import {carrierBrand} from './carrier-brand.js';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
@@ -343,9 +345,11 @@ function DashboardTrackingActions({container}){
   </div>;
 }
 function StatusIndicator({label,checked}){return <span title={label+': '+(checked?'Ja':'Nee')} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:checked?'#176b4d':'#65758a',whiteSpace:'nowrap'}}><span aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:16,height:16,borderRadius:4,border:'1px solid '+(checked?'#2c946d':'#a9b7c6'),background:checked?'#e2f5eb':'#f6f8fb',fontWeight:800,fontSize:12}}>{checked?'✓':'–'}</span>{label}</span>}
+function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
 function dashboardCard(c){
  const formatDate=value=>value?new Date(value+'T12:00:00').toLocaleDateString('nl-NL'):'—';
  const openDetails=()=>{setSelected(c.id);setView('detail')};
+ const brand=identifyCarrier(c);
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
    <div className="tracker-card-identity"><span className="tracker-card-icon"><Box size={17} aria-hidden="true"/></span><h3>{c.container_number}</h3></div>
@@ -359,6 +363,7 @@ function dashboardCard(c){
   <dl className="tracker-card-meta">
    <div><dt>BL</dt><dd>{c.bl_number||'—'}</dd></div>
    <div><dt>Schip</dt><dd>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
+   {brand&&<div className="tracker-card-carrier"><dt>Rederij</dt><dd><CarrierBrand identity={brand}/></dd></div>}
   </dl>
   <div className="tracker-card-status">
    <StatusIndicator label="Vrijgegeven" checked={!!c.released}/>
@@ -377,7 +382,7 @@ function dashboardCard(c){
   </div>
  </article>
 }
-function containerOverview(c, archived=false){return <article key={c.id} style={{marginBottom:16}}><div className="between" style={{gap:16,flexWrap:'wrap',alignItems:'flex-start'}}><div><h3 style={{margin:'0 0 12px'}}>{c.container_number}</h3><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12}}><div><small>BL-nummer</small><div><strong>{c.bl_number||'Niet ingevuld'}</strong></div></div><div><small>Boot</small><div><strong>{c.vessel||'Niet ingevuld'}</strong><VesselFinderLink name={c.vessel}/></div></div><div><small>ETA</small><div><strong>{c.eta?new Date(c.eta+'T12:00:00').toLocaleDateString('nl-NL'):'Niet ingevuld'}</strong></div></div></div></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details openen</button>{archiveButton(c,!archived)}</div></div>{contents(c)}</article>}
+function containerOverview(c, archived=false){return <article key={c.id} style={{marginBottom:16}}><div className="between" style={{gap:16,flexWrap:'wrap',alignItems:'flex-start'}}><div><h3 style={{margin:'0 0 12px'}}>{c.container_number}</h3>{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12}}><div><small>BL-nummer</small><div><strong>{c.bl_number||'Niet ingevuld'}</strong></div></div><div><small>Boot</small><div><strong>{c.vessel||'Niet ingevuld'}</strong><VesselFinderLink name={c.vessel}/></div></div><div><small>ETA</small><div><strong>{c.eta?new Date(c.eta+'T12:00:00').toLocaleDateString('nl-NL'):'Niet ingevuld'}</strong></div></div></div></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details openen</button>{archiveButton(c,!archived)}</div></div>{contents(c)}</article>}
 function archiveButton(c, archived){return <button type="button" className="secondary" disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Archiveren':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=dashboardQuery.trim().toLocaleLowerCase('nl');
 const dashboardResults=searchTerm?active.filter(c=>{
@@ -435,7 +440,7 @@ return <main className="tracker-app-shell">
       {dashboardResults.length>16&&<div className="tracker-pagination"><button className="secondary" disabled={safeDashboardPage===0} onClick={()=>setDashboardPage(p=>Math.max(0,p-1))}><ChevronLeft size={16} aria-hidden="true"/>Vorige 16</button><span>Pagina {safeDashboardPage+1} van {dashboardPages}</span><button className="secondary" disabled={(safeDashboardPage+1)>=dashboardPages} onClick={()=>setDashboardPage(p=>p+1)}>Volgende 16<ChevronRight size={16} aria-hidden="true"/></button></div>}
      </section>
     </>}
-{view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Vul het containernummer en eventueel het BL-nummer in. Kies de rederij indien bekend. Open daarna Details om handmatig de ETA op te halen.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}>{[['container_number','Containernummer'],['bl_number','BL-nummer (optioneel)']].map(([k,l])=><label key={k}>{l}<input required={k==='container_number'} type={k==='eta'||k==='etd'?'date':'text'} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></label>)}<label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan...':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}</div></div></article>)}</>}
+{view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Vul het containernummer en eventueel het BL-nummer in. Kies de rederij indien bekend. Open daarna Details om handmatig de ETA op te halen.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}>{[['container_number','Containernummer'],['bl_number','BL-nummer (optioneel)']].map(([k,l])=><label key={k}>{l}<input required={k==='container_number'} type={k==='eta'||k==='etd'?'date':'text'} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></label>)}<label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan...':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}</div></div></article>)}</>}
 {view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
 {view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
  <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>setView('containers')}>Terug</button></div>
@@ -444,7 +449,7 @@ return <main className="tracker-app-shell">
   <dl className="tracker-detail-facts">
    <div><dt>Verwachte aankomst</dt><dd>{formatTrackerDate(current.eta)}</dd></div>
    <div><dt>Geplande losdatum</dt><dd>{formatTrackerDate(current.unloading_date)}</dd></div>
-   <div><dt>Rederij</dt><dd>{carrierOptions(sealines)[current.carrier_override]||current.tracking_snapshot?.carrier||'—'}</dd></div>
+   <div><dt>Rederij</dt><dd><CarrierBrand identity={identifyCarrier(current)}/></dd></div>
    <div><dt>BL-nummer</dt><dd>{current.bl_number||'—'}</dd></div>
   </dl>
   <EtaCheckStatus snapshot={current.tracking_snapshot} lastCheck={etaChecks[current.id]?.check} unavailable={etaChecks[current.id]?.unavailable}/>
