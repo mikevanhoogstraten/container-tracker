@@ -28,10 +28,20 @@ Deno.serve(async(req:Request)=>{
    return reply({sealines});
   }catch{return reply({message:"Rederijlijst niet beschikbaar."},503);}
  }
- const id=body?.containerId;if(body?.manual!==true)return reply({message:"Gebruik de handmatige trackingknop."},400);
+ const id=body?.containerId,readLastCheck=body?.action==="last_check";
+ if(body?.manual!==true&&!readLastCheck)return reply({message:"Gebruik de handmatige trackingknop."},400);
  if(typeof id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({message:"Invalid container"},400);
  const {data:c,error}=await db.from("containers").select("id,container_number,eta,vessel,archived,created_at,tracking_snapshot,carrier_override,bl_number").eq("id",id).single();
  if(error||!c)return reply({message:"Container not found"},404);
+ if(readLastCheck){
+  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!serviceKey)return reply({message:"Laatste controle niet beschikbaar."},503);
+  // Only after the caller has read the specific container under its own RLS policies.
+  const admin=createClient(url,serviceKey,{auth:{persistSession:false}});
+  const check=await admin.from("safecube_manual_requests").select("attempted_at,outcome").eq("container_id",id).maybeSingle();
+  if(check.error)return reply({message:"Laatste controle niet beschikbaar."},503);
+  return reply({last_check:check.data??null});
+ }
  if(c.archived)return reply({message:"Deze container is gearchiveerd."});
  const codes:Record<string,string>={MSC:"MSCU",MAERSK:"MAEU",CMACGM:"CMDU",HAPAG:"HLCU",OOCL:"OOLU",COSCO:"COSU",EVERGREEN:"EGLV",ONE:"ONEY",YANGMING:"YMLU",HMM:"HDMU",ZIM:"ZIMU",PIL:"PCIU",WANHAI:"WHLC"};
  const sealine=Object.hasOwn(codes,c.carrier_override)?codes[c.carrier_override]:typeof c.carrier_override==="string"&&/^SCAC:[A-Z0-9]{4}$/.test(c.carrier_override)?c.carrier_override.slice(5):null;
@@ -51,7 +61,10 @@ Deno.serve(async(req:Request)=>{
   if(claim.error)return reply({message:"Trackingaanvraag kon niet worden geregistreerd."},503);
   if(!claim.data)return reply({message:"Wacht één minuut tussen aanvragen voor dezelfde container."});
  }
- const finish=async(outcome:string)=>{await admin.from("safecube_manual_requests").update({outcome}).eq("container_id",id).eq("attempted_at",claimTime);};
+ const finish=async(outcome:string)=>{
+  await admin.from("safecube_manual_requests").update({outcome}).eq("container_id",id).eq("attempted_at",claimTime);
+  return {attempted_at:claimTime,outcome};
+ };
  try{
   const norm=(x:unknown)=>typeof x==="string"?x.trim().toUpperCase():"";
   const clean=(x:unknown)=>typeof x==="string"&&x.trim()?x.trim().slice(0,200):null;
@@ -96,9 +109,14 @@ Deno.serve(async(req:Request)=>{
    }catch{reason="BL-aanvraag mislukt";}
   }
   const suffix=blAttempted?" Ook gezocht op BL-nummer.":!tracking?.eta&&first.retry&&!validBl?" Vul een geldig BL-nummer in voor een tweede zoekpoging.":"";
-  if(!tracking){await finish("no_data");return reply({message:(reason==="already_arrived"?"Safecube meldt dat de zending al is aangekomen.":reason.startsWith("HTTP")?"Safecube gaf geen bruikbaar resultaat ("+reason+").":"Safecube heeft geen overeenkomende trackinggegevens.")+suffix});}
+  if(!tracking){const last_check=await finish(reason.startsWith("HTTP")||reason==="BL-aanvraag mislukt"?"request_failed":"no_data");return reply({last_check,message:(reason==="already_arrived"?"Safecube meldt dat de zending al is aangekomen.":reason.startsWith("HTTP")?"Safecube gaf geen bruikbaar resultaat ("+reason+").":"Safecube heeft geen overeenkomende trackinggegevens.")+suffix});}
   const {eta,vessel}=tracking;
-  const patch:Record<string,unknown>={tracking_snapshot:tracking};
+  const previous=c.tracking_snapshot;
+  const previousEta=previous?.eta&&previous?.retrieved_at
+    ?{eta:previous.eta,retrieved_at:previous.retrieved_at,lookup_type:previous.lookup_type}
+    :previous?.last_eta_result;
+  const snapshot=!eta&&previousEta?{...tracking,last_eta_result:previousEta}:tracking;
+  const patch:Record<string,unknown>={tracking_snapshot:snapshot};
   // Respect manual values. A later update never overwrites a concurrent manual edit.
   if(eta&&(!c.eta||c.eta===c.tracking_snapshot?.eta))patch.eta=eta;
   if(!c.vessel&&vessel)patch.vessel=vessel;
@@ -107,7 +125,7 @@ Deno.serve(async(req:Request)=>{
   if(patch.eta)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
   if(patch.vessel)q=c.vessel===null?q.is("vessel",null):q.eq("vessel",c.vessel);
   const updated=await q.select("eta,tracking_snapshot").maybeSingle();
-  if(updated.error||!updated.data){await finish("not_saved");return reply({message:"Tracking niet opgeslagen; container mogelijk inmiddels aangepast."});}
-  await finish(eta?"saved":"partial_saved");return reply({eta,stored_eta:updated.data.eta,tracking:updated.data.tracking_snapshot,source:"Safecube",message:eta?"ETA opgehaald via "+(tracking.lookup_type==="BL"?"BL-nummer":"containernummer")+".":"Trackinggegevens opgeslagen; nog geen geschatte aankomstdatum."+suffix});
- }catch{await finish("request_failed");return reply({message:"Safecube-aanvraag mislukt; bestaande gegevens blijven intact."});}
+  if(updated.error||!updated.data){const last_check=await finish("not_saved");return reply({last_check,message:"Tracking niet opgeslagen; container mogelijk inmiddels aangepast."});}
+  const last_check=await finish(eta?"saved":"partial_saved");return reply({last_check,eta,stored_eta:updated.data.eta,tracking:updated.data.tracking_snapshot,source:"Safecube",message:eta?"ETA opgehaald via "+(tracking.lookup_type==="BL"?"BL-nummer":"containernummer")+".":"Trackinggegevens opgeslagen; nog geen geschatte aankomstdatum."+suffix});
+ }catch{const last_check=await finish("request_failed");return reply({last_check,message:"Safecube-aanvraag mislukt; bestaande gegevens blijven intact."});}
 });
