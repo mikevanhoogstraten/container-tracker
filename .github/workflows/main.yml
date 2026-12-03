@@ -48,7 +48,14 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          name: github-pages-${{ github.run_attempt }}
+
+      # Artifact upload and the deployment listing are eventually consistent.
+      - name: Wait for Pages artifact indexing
+        run: sleep 18
 
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
