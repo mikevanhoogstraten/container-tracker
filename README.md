@@ -31,3 +31,10 @@ Vul in `.env` de URL en publishable key in en start `npm run dev`.
 - Gebruik een private repository voor de broncode; GitHub Pages-publicatie en planvoorwaarden kunnen verschillen.
 - Configureer back-ups, retentie en gegevensverwerking voordat echte bedrijfsgegevens worden ingevoerd.
 - Deze eerste versie biedt toevoegen en statuswijzigingen, maar nog geen uitgebreide validatie, bewerken/verwijderen van artikelregels, auditlog of Excel-import. Test eerst met fictieve data.
+
+## Wereldkaart
+- Open **Wereldkaart** in de tracker. Alleen actieve containers met Safecube-status `IN_TRANSIT` en zonder werkelijke aankomstdatum komen in aanmerking. Haal indien nodig eerst de trackingstatus op via **ETA ophalen**.
+- De Edge Function `safecube-ais` gebruikt dezelfde server-side `SAFECUBE_API_KEY` als `safecube-eta`. Zet JWT-verificatie aan bij het uitrollen van de functie. De kaart verandert geen container-, ETA- of andere databasegegevens.
+- De functie raadpleegt eerst de verbruikslijst van Safecube. Alleen een daar bevestigde zending wordt opgevraagd; de kaart vraagt niet om nieuwe zendingen te volgen. Beschikbaarheid kan per zending en periode verschillen.
+- De kaart toont bevestigde AIS-metingen met het oorspronkelijke meettijdstip; posities van 24 uur of ouder krijgen een grijs icoon. Havenlocaties worden niet als scheepsposities getoond.
+- Test de verwerking van Safecube-antwoorden met `node --test tests/safecube-ais.test.mjs` op Node.js 22.18+.

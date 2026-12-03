@@ -1,6 +1,7 @@
-import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
+import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
+const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
 
 const DOCUMENT_BUCKET='container-documenten';
 const DOCUMENT_TYPES=['Bill of Lading','Factuur','Order','Betalingsbewijs','Overig'];
@@ -99,7 +100,16 @@ function EtaCheckStatus({snapshot,lastCheck,unavailable}){
  </div>;
 }
 
-function App(){const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[session,setSession]=useState(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState('dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState({container_number:'',vessel:'',bl_number:'',eta:'',etd:''}),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[articleOptions,setArticleOptions]=useState([]),[articleLookup,setArticleLookup]=useState(''),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+function App(){const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[session,setSession]=useState(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState({container_number:'',vessel:'',bl_number:'',eta:'',etd:''}),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[articleOptions,setArticleOptions]=useState([]),[articleLookup,setArticleLookup]=useState(''),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+useEffect(()=>{
+ const onHash=()=>setView(v=>location.hash==='#wereldkaart'?'world-map':v==='world-map'?'dashboard':v);
+ addEventListener('hashchange',onHash);
+ return()=>removeEventListener('hashchange',onHash);
+},[]);
+useEffect(()=>{
+ if(view==='world-map'&&location.hash!=='#wereldkaart')history.replaceState(null,'','#wereldkaart');
+ else if(view!=='world-map'&&location.hash==='#wereldkaart')history.replaceState(null,'',location.pathname+location.search);
+},[view]);
 useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>setSession(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
 useEffect(()=>{if(!session){setSealines([]);setSealinesLoaded(false);return;}let cancelled=false;db.functions.invoke('safecube-eta',{body:{action:'sealines'}}).then(({data,error})=>{if(!cancelled&&!error&&Array.isArray(data?.sealines)){setSealines(data.sealines);setSealinesLoaded(true)}}).catch(()=>{});return()=>{cancelled=true}},[session?.user?.id]);
 async function load(){if(!db||!session)return;setLoading(true);const r=await db.from('containers').select('*,container_suppliers(*,article_lines(*))').order('eta',{ascending:true,nullsFirst:false});if(r.error)setError(r.error.message);else{setData(r.data);setError('')}setLoading(false)}useEffect(()=>{if(session){load();loadCatalogs()}else setData([])},[session]);
@@ -395,7 +405,7 @@ if(!session)return <main className="login tracker-login">
   </form>
   {error&&<p className="error">{error}</p>}
  </main>;
-const navigation=[['dashboard',LayoutDashboard,'Dashboard'],['containers',Box,'Containers'],['archived',Archive,'Archief'],['detail',ClipboardList,'Details']];
+const navigation=[['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],['archived',Archive,'Archief'],['detail',ClipboardList,'Details']];
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
 return <main className="tracker-app-shell">
  <div className={'tracker-layout'+(sidebarCollapsed?' tracker-layout-collapsed':'')}>
@@ -411,6 +421,7 @@ return <main className="tracker-app-shell">
    <header className="tracker-topbar"><span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span><button type="button" className="secondary tracker-signout" onClick={()=>db.auth.signOut()}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&<p role="status">Laden…</p>}
+    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={id=>{setSelected(id);setView('detail')}}/></React.Suspense>}
     {view==='dashboard'&&<>
      <section aria-labelledby="tracker-dashboard-title">
       <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1><button type="button" className="tracker-hero-action" onClick={()=>setView('containers')}><Plus size={19} aria-hidden="true"/>Nieuwe container</button></div>

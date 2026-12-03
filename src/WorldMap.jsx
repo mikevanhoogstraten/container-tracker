@@ -1,0 +1,173 @@
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import { Globe2, LocateFixed, RefreshCw, Ship } from 'lucide-react';
+import L from 'leaflet';
+import { feature } from 'topojson-client';
+import { geoEquirectangular, geoStream } from 'd3-geo';
+import world from 'world-atlas/land-110m.json';
+import 'leaflet/dist/leaflet.css';
+import './world-map.css';
+
+// Split coastlines at the date line before drawing planar Leaflet polygons.
+const polygons=[];
+let polygon,ring;
+geoStream(feature(world,world.objects.land),geoEquirectangular().scale(180/Math.PI).translate([0,0]).precision(0).stream({
+  polygonStart(){polygon=[];},
+  polygonEnd(){if(polygon.length)polygons.push(polygon);},
+  lineStart(){ring=[];},
+  lineEnd(){if(ring.length>2)polygon.push([...ring,ring[0]]);},
+  point(x,y){ring.push([x,-y]);},
+}));
+const land={type:'MultiPolygon',coordinates:polygons};
+const bounds=L.latLngBounds([[-90,-180],[90,180]]);
+const day=24*60*60*1000;
+const clock=new Intl.DateTimeFormat('nl-NL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Amsterdam'});
+const shipSvg='<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v4M12 2v3M5 19l-2-5 9-4 9 4-2 5M6 12V6a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6M2 21c1.7 0 2.4-1 3.5-1s2 1 3.5 1 2.4-1 3.5-1 2 1 3.5 1 2.4-1 3.5-1 2 1 3 1"/></svg>';
+const reason={
+  not_tracked:'Deze zending is nog niet opgehaald bij Safecube in de huidige periode.',
+  not_sailing:'Safecube meldt dat de container niet (meer) aan boord is of niet meer onderweg is.',
+  no_match:'Safecube gaf geen bevestigde gegevens voor deze container.',
+  ambiguous_bl:'Dit BL bevat meerdere containers; de scheepspositie kan niet aan deze container worden gekoppeld.',
+  credits_unknown:'Niet vast te stellen of deze zending al is opgehaald; geen aanvraag gedaan.',
+  request_failed:'Positie kon niet worden opgehaald. Probeer het later opnieuw.',
+  no_ais:'Safecube heeft geen AIS-positie voor deze zending.',
+};
+const isEligible=c=>!c.archived&&!c.actual_arrival&&c.tracking_snapshot?.status==='IN_TRANSIT';
+const isPosition=r=>r?.state==='position'&&Number.isFinite(r.lat)&&Math.abs(r.lat)<=90&&
+  Number.isFinite(r.lng)&&Math.abs(r.lng)<=180&&Number.isFinite(Date.parse(r.observedAt));
+const shipKey=(r,c,mmsiToImo)=>r.imo?'imo:'+r.imo:r.mmsi?(mmsiToImo.get(r.mmsi)||'mmsi:'+r.mmsi):'container:'+c.id;
+
+export default function WorldMap({db,containers,loading,onDetails}) {
+  const candidates=useMemo(()=>containers.filter(isEligible),[containers]);
+  const ids=candidates.map(c=>c.id).sort().join(',');
+  const [results,setResults]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  const [selected,setSelected]=useState(null),[checked,setChecked]=useState(0);
+  const mapNode=useRef(null),mapRef=useRef(null),markers=useRef(null);
+  const markerByKey=useRef(new Map());
+  useEffect(()=>{
+    let cancelled=false;
+    const controller=new AbortController();
+    const requested=ids?ids.split(','):[];
+    if(!requested.length){setResults({});setBusy(false);return;}
+    setBusy(true);setResults(null);setSelected(null);
+    async function refresh(){
+      const records={};
+      for(let i=0;i<requested.length&&!cancelled;i+=15){
+        const chunk=requested.slice(i,i+15);
+        try{
+          const {data,error}=await db.functions.invoke('safecube-ais',{
+            body:{containerIds:chunk},signal:controller.signal
+          });
+          if(error||!Array.isArray(data?.items)) throw new Error('AIS');
+          for(const row of data.items) if(chunk.includes(row?.id)) records[row.id]=row;
+        }catch{
+          for(const id of chunk) records[id]={state:'request_failed'};
+        }
+      }
+      if(!cancelled){setResults(records);setChecked(Date.now());setBusy(false);}
+    }
+    refresh();
+    return()=>{cancelled=true;controller.abort();};
+  },[db,ids,revision]);
+
+  const ships=useMemo(()=>{
+    const groups=new Map(), mmsiToImo=new Map();
+    for(const c of candidates){
+      const r=results?.[c.id];
+      if(isPosition(r)&&r.imo&&r.mmsi) mmsiToImo.set(r.mmsi,'imo:'+r.imo);
+    }
+    for(const c of candidates){
+      const r=results?.[c.id];
+      if(!isPosition(r))continue;
+      const key=shipKey(r,c,mmsiToImo),current=groups.get(key);
+      const item={...r,key,name:r.vessel||c.tracking_snapshot?.vessel||c.vessel||'Schip onbekend'};
+      if(current){
+        item.containers=[...current.containers,c];
+        groups.set(key,Date.parse(r.observedAt)>Date.parse(current.observedAt)?item:{...current,containers:item.containers});
+      }else groups.set(key,{...item,containers:[c]});
+    }
+    return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+  },[candidates,results]);
+  const unavailable=results?candidates.filter(c=>!isPosition(results[c.id])):[];
+  const old=ship=>checked-Date.parse(ship.observedAt)>=day;
+  const reset=()=>{
+    const map=mapRef.current;
+    if(map) map.fitBounds(bounds,{animate:false,padding:[8,8]});
+  };
+  useEffect(()=>{
+    const map=L.map(mapNode.current,{crs:L.CRS.EPSG4326,maxBounds:[[-90,-220],[90,220]],maxBoundsViscosity:1,
+      minZoom:-1,maxZoom:8,zoomSnap:.1,zoomDelta:.8,scrollWheelZoom:false,attributionControl:false});
+    mapRef.current=map;
+    L.control.scale({imperial:false}).addTo(map);
+    L.geoJSON(land,{interactive:false,style:{stroke:true,color:'#adbbc4',weight:.8,fillColor:'#dbe3e7',fillOpacity:1}}).addTo(map);
+    markers.current=L.layerGroup().addTo(map);
+    reset();
+    const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));
+    observer.observe(mapNode.current);
+    return()=>{observer.disconnect();map.remove();mapRef.current=null;};
+  },[]);
+  useEffect(()=>{
+    if(!markers.current)return;
+    markers.current.clearLayers();
+    markerByKey.current.clear();
+    for(const ship of ships){
+      const isOld=old(ship);
+      const icon=L.divIcon({className:'tracker-ais-marker'+(isOld?' tracker-ais-marker-old':''),html:shipSvg,iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-19]});
+      const popup=document.createElement('div'), label=document.createElement('strong');
+      label.textContent=ship.name;
+      const time=document.createElement('div');
+      time.textContent='Laatste AIS-meting: '+clock.format(new Date(ship.observedAt));
+      const cargo=document.createElement('div');
+      cargo.textContent=ship.containers.map(c=>c.container_number).join(', ');
+      popup.append(label,time,cargo);
+      const marker=L.marker([ship.lat,ship.lng],{icon,title:ship.name}).addTo(markers.current);
+      marker.getElement()?.setAttribute('aria-label','Schip: '+ship.name);
+      marker.bindPopup(popup,{maxWidth:280}).on('click',()=>setSelected(ship.key));
+      markerByKey.current.set(ship.key,marker);
+    }
+  },[ships,checked]);
+  const locate=key=>{
+    setSelected(key);
+    const marker=markerByKey.current.get(key),map=mapRef.current;
+    if(marker&&map){map.setView(marker.getLatLng(),Math.max(map.getZoom(),4),{animate:false});marker.openPopup();}
+  };
+  return <section className="tracker-map-page" aria-labelledby="world-title">
+    <div className="tracker-map-heading">
+      <div><p className="tracker-eyebrow"><Globe2 size={16} aria-hidden="true"/> Scheepvaart</p>
+        <h1 id="world-title">Wereldkaart</h1><p>Bekijk de laatst gemeten scheepspositie van je varende containers.</p></div>
+      <button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!ids}
+        onClick={()=>setRevision(n=>n+1)}><RefreshCw size={16} aria-hidden="true"/>{busy?'Posities ophalen…':'Posities vernieuwen'}</button>
+    </div>
+    <div className="tracker-map-frame">
+      <div className="tracker-map-canvas" ref={mapNode} role="region" aria-label="Wereldkaart met AIS-scheepsposities"/>
+      <button type="button" className="secondary tracker-map-reset" onClick={reset}><LocateFixed size={15} aria-hidden="true"/> Hele wereld</button>
+    </div>
+    <div className="tracker-map-meta">
+      <span><i/> AIS-meting van minder dan 24 uur oud</span><span className="tracker-map-meta-old"><i/> 24 uur of ouder</span>
+      <span>Posities: Safecube AIS · Kaart: Natural Earth · Tijd: Nederland</span>
+    </div>
+    <div aria-live="polite">
+      {busy&&<p role="status">AIS-posities ophalen bij Safecube…</p>}
+      {!busy&&!loading&&!ids&&<p className="tracker-map-empty">Geen containers met de trackingstatus ‘Onderweg’. Haal bij Details eerst de ETA en trackingstatus op.</p>}
+      {!busy&&!!ids&&results&&!ships.length&&<p className="tracker-map-empty">Er zijn op dit moment geen bevestigde scheepsposities beschikbaar.</p>}
+    </div>
+    {!!ships.length&&<div className="tracker-map-results">
+      <h2>Schepen op de kaart</h2>
+      <ul>{ships.map(ship=><li key={ship.key} className={selected===ship.key?'tracker-map-selected':''}>
+        <button type="button" className="tracker-map-ship secondary" aria-label={ship.name+' tonen op kaart'} onClick={()=>locate(ship.key)}>
+          <span className={old(ship)?'tracker-map-ship-old':''}><Ship size={19} aria-hidden="true"/></span>
+          <div><strong>{ship.name}</strong><small>Laatste AIS-meting: {clock.format(new Date(ship.observedAt))}{old(ship)?' · Verouderd':''}</small></div>
+        </button>
+        <div className="tracker-map-container-list">{ship.containers.map(c=><button type="button" className="secondary" key={c.id}
+          aria-label={'Details '+c.container_number} onClick={()=>onDetails(c.id)}>{c.container_number}</button>)}</div>
+      </li>)}</ul>
+    </div>}
+    {!!unavailable.length&&<div className="tracker-map-results">
+      <h2>Zonder positie op de kaart</h2>
+      <ul>{unavailable.map(c=><li key={c.id} className="tracker-map-missing">
+        <div><strong>{c.container_number}</strong>{(c.tracking_snapshot?.vessel||c.vessel)&&<span> · {c.tracking_snapshot?.vessel||c.vessel}</span>}
+          <p>{reason[results[c.id]?.state]||'Geen bevestigde scheepspositie.'}</p></div>
+        <button type="button" className="secondary" onClick={()=>onDetails(c.id)} aria-label={'Details '+c.container_number}>Details</button>
+      </li>)}</ul>
+    </div>}
+  </section>;
+}
