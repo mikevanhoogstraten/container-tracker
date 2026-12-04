@@ -470,15 +470,15 @@ function CopyVesselName({name,compact=false,iconOnly=false}){
   }
   return <button type="button" className="secondary" disabled={!String(name||'').trim()} onClick={copy} style={{fontSize:12,padding:'6px 10px'}} title="Bootnaam kopiëren" aria-label={iconOnly?(copied?"Bootnaam gekopieerd":"Bootnaam kopiëren"):undefined}>{iconOnly?(copied?<Check size={16} aria-hidden="true"/>:<Ship size={17} aria-hidden="true"/>):copied?'Gekopieerd ✓':compact?'Boot':'Bootnaam kopiëren'}</button>;
 }
-function DashboardTrackingActions({container,mobile}){
+function DashboardTrackingActions({container}){
   const carrier=chosenCarrier(container);
   const shipLink=vesselFinderLink(container.vessel);
   const carrierLink=carrier?TRACKING_URLS[carrier]:null;
   return <div className="tracker-card-actions" aria-label="Tracking en kopieren">
-    {shipLink?<a href={shipLink} target="_blank" rel="noopener noreferrer" title="Open VesselFinder in nieuw tabblad" aria-label="Open VesselFinder">{mobile?"VF":"VF ↗"}</a>:<a role="link" aria-disabled="true" aria-label="VesselFinder niet beschikbaar" title="Vul eerst een bootnaam in">VF</a>}
-    {carrierLink?<a href={carrierLink} target="_blank" rel="noopener noreferrer" title={'Track container bij '+CARRIERS[carrier]} aria-label={'Track container bij '+CARRIERS[carrier]}>{mobile?<ExternalLink size={16} aria-hidden="true"/>:'Rederij ↗'}</a>:<a role="link" aria-disabled="true" aria-label="Rederijtracking niet beschikbaar" title="Kies eerst een rederij in Details">{mobile?<ExternalLink size={16} aria-hidden="true"/>:'Rederij'}</a>}
-    <span className="tracker-small-copy"><CopyContainerNumber number={container.container_number} compact iconOnly={mobile}/></span>
-    <span className="tracker-small-copy"><CopyVesselName name={container.vessel} compact iconOnly={mobile}/></span>
+    {shipLink?<a href={shipLink} target="_blank" rel="noopener noreferrer" title="Open VesselFinder in nieuw tabblad" aria-label="Open VesselFinder">VF</a>:<a role="link" aria-disabled="true" aria-label="VesselFinder niet beschikbaar" title="Vul eerst een bootnaam in">VF</a>}
+    {carrierLink?<a href={carrierLink} target="_blank" rel="noopener noreferrer" title={'Track container bij '+CARRIERS[carrier]} aria-label={'Track container bij '+CARRIERS[carrier]}><ExternalLink size={16} aria-hidden="true"/></a>:<a role="link" aria-disabled="true" aria-label="Rederijtracking niet beschikbaar" title="Kies eerst een rederij in Details"><ExternalLink size={16} aria-hidden="true"/></a>}
+    <span className="tracker-small-copy"><CopyContainerNumber number={container.container_number} compact iconOnly/></span>
+    <span className="tracker-small-copy"><CopyVesselName name={container.vessel} compact iconOnly/></span>
   </div>;
 }
 function StatusIndicator({label,shortLabel,checked}){return <span title={label+': '+(checked?'Ja':'Nee')} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:checked?'var(--tracker-success,#176b4d)':'var(--tracker-inline-65758a,#65758a)',whiteSpace:'nowrap'}}><span className="tracker-status-symbol" aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:16,height:16,borderRadius:4,background:checked?'var(--tracker-success-bg,#e2f5eb)':'var(--tracker-raised-alt,#f6f8fb)',fontWeight:800,fontSize:12}}>{checked?'✓':'–'}</span><span className="tracker-status-label">{label}</span>{shortLabel&&<span className="tracker-status-short" aria-hidden="true">{shortLabel}</span>}</span>}
@@ -489,8 +489,8 @@ function dashboardCard(c){
  const brand=identifyCarrier(c);
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
-   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{!desktop&&brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
-   <DashboardTrackingActions container={c} mobile={!desktop}/>
+   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
+   <DashboardTrackingActions container={c}/>
   </div>
   <div className="tracker-card-dates">
    <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)}</strong></div>
@@ -500,7 +500,6 @@ function dashboardCard(c){
   <dl className="tracker-card-meta">
    <div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>
    <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
-   {desktop&&brand&&<div className="tracker-card-carrier"><dt>Rederij</dt><dd>{brand.name}</dd></div>}
   </dl>
   <div className="tracker-card-status">
    <StatusIndicator label="Vrijgegeven" checked={!!c.released}/>

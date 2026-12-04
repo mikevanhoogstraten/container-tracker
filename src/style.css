@@ -105,8 +105,6 @@ article{border-color:var(--line);border-radius:var(--radius);box-shadow:0 2px 6p
 .tracker-carrier-brand{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-width:0;vertical-align:middle}
 .tracker-carrier-brand img{flex:none;width:auto;height:20px;max-width:62px;padding:2px;object-fit:contain;background:#fff;border-radius:4px}
 .tracker-carrier-brand span{min-width:0;overflow-wrap:anywhere}
-.tracker-card-meta .tracker-card-carrier{align-items:center}
-.tracker-card-carrier dt{padding-right:3px}
 .tracker-overview-carrier{margin:5px 0 9px;font-size:13px;font-weight:650}
 .tracker-voyage-fields,.tracker-voyage-estimate{margin:14px 0;padding:13px;border:1px solid #dbe5ec;border-radius:10px;background:#f4f8fb}
 .tracker-voyage-fields h4{margin:0 0 12px}

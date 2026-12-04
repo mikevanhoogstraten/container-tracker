@@ -21,18 +21,9 @@
  :root .tracker-flat-dashboard .tracker-search button{border:0;min-height:43px}
  :root .tracker-flat-dashboard .tracker-search .tracker-hero-action{border-radius:14px;background:var(--mocha-lavender);color:var(--mocha-crust);font-size:13px}
  :root .tracker-flat-dashboard .tracker-search .tracker-hero-action:hover:not(:disabled){background:var(--mocha-mauve)}
- :root .tracker-flat-dashboard .container-dashboard-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:13px}
- :root .tracker-flat-dashboard :is(article.tracker-container-card,div.tracker-empty){background:var(--dashboard-panel);border:0;box-shadow:none;border-radius:8px}
- :root .tracker-flat-dashboard .tracker-container-card{padding:14px;min-height:0}
- :root .tracker-flat-dashboard :is(.tracker-card-dates,.tracker-card-suppliers){border:0;border-radius:7px;background:var(--mocha-base)}
- :root .tracker-flat-dashboard .tracker-card-suppliers{padding:7px 9px}
- :root .tracker-flat-dashboard .tracker-card-status{border:0;padding:4px 0}
- :root .tracker-flat-dashboard .tracker-card-status>span{padding:3px 6px;background:var(--mocha-surface0);border-radius:16px}
- :root .tracker-flat-dashboard .tracker-card-status>span>span{border:0!important;background:transparent!important;width:12px!important;height:13px!important}
- :root .tracker-flat-dashboard .tracker-article-number{border:0}
- :root .tracker-flat-dashboard :is(.tracker-card-actions a,.tracker-card-actions button,.tracker-card-footer button,.tracker-pagination button){border:0;background:var(--mocha-surface0)}
- :root .tracker-flat-dashboard .tracker-card-footer .tracker-details-button{background:#39364e;color:var(--mocha-lavender)}
- :root .tracker-flat-dashboard :is(.tracker-card-actions a,.tracker-card-actions button,.tracker-card-footer button,.tracker-pagination button):hover:not(:disabled){background:var(--mocha-surface1)}
- :root .tracker-flat-dashboard .tracker-card-identity h3{line-height:1.15}
+ :root .tracker-flat-dashboard .container-dashboard-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,304px),1fr));gap:13px}
+ :root .tracker-flat-dashboard div.tracker-empty{background:var(--dashboard-panel);border:0;box-shadow:none;border-radius:8px}
+ :root .tracker-flat-dashboard .tracker-pagination button{border:0;background:var(--mocha-surface0)}
+ :root .tracker-flat-dashboard .tracker-pagination button:hover:not(:disabled){background:var(--mocha-surface1)}
  :root .tracker-footer{border:0}
 }

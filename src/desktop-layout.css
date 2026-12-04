@@ -1,8 +1,4 @@
 @media(min-width:761px){
- .tracker-card-carrier-mark{width:44px}
- .tracker-card-carrier-mark img{width:100%;height:100%;object-fit:contain;background:#fff;padding:3px;border-radius:8px}
- .tracker-card-carrier-mark img:not([hidden])+svg{display:none}
- .tracker-card-carrier-mark img[hidden]{display:none}
  .tracker-content .tracker-desktop-article-table{display:table;overflow:visible}
  .tracker-desktop-article-table td,.tracker-desktop-article-table th{vertical-align:middle}
  .tracker-article-note-cell{width:32%;min-width:185px}
