@@ -16,6 +16,9 @@ import ArticleNumberField from './ArticleNumberField.jsx';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
+// Temporary Inkoop-only navigation entry; remove by turning this flag off.
+const REP_START_PREVIEW='rep-start-preview';
+const ENABLE_REP_START_PREVIEW=true;
 
 const DOCUMENT_BUCKET='container-documenten';
 const DOCUMENT_TYPES=['Bill of Lading','Factuur','Order','Betalingsbewijs','Overig'];
@@ -163,10 +166,13 @@ function App(){
 
 function TrackerApp({session,rep}){const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
+const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
+const isRepPreview=previewEnabled&&(view===REP_START_PREVIEW||(view==='detail'&&origin===REP_START_PREVIEW));
 const creationLocked=useRef(false);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
 const drawer=useRef(null);
 function changeView(next){
+ if(next===REP_START_PREVIEW&&!previewEnabled)return;
  drawer.current?.close();
  if(next==='detail')setOrigin(rep?'search':'containers');
  setView(next);window.scrollTo(0,0);
@@ -239,7 +245,7 @@ function storeEtaCheck(id,check){
  });
 }
 useEffect(()=>{
- if(!session||rep||!selected||view!=='detail')return;
+ if(!session||rep||isRepPreview||!selected||view!=='detail')return;
  let stale=false;
  db.functions.invoke('safecube-eta',{body:{action:'last_check',containerId:selected}})
   .then(({data,error})=>{
@@ -249,7 +255,7 @@ useEffect(()=>{
   })
   .catch(()=>{if(!stale)setEtaChecks(prev=>prev[selected]?.check?prev:{...prev,[selected]:{check:null,unavailable:true}})});
  return()=>{stale=true};
-},[session?.user?.id,selected,view,rep]);
+},[session?.user?.id,selected,view,rep,isRepPreview]);
 function formatLookupResult(data){
  return data?.eta?'Actuele ETA opgehaald via '+(etaLookupLabel(data.tracking?.lookup_type)||'containernummer')+': '+data.eta+(data.stored_eta!==data.eta?' (bestaande handmatige ETA behouden)':''):(data?.message||'Geen trackinggegevens beschikbaar.');
 }
@@ -524,7 +530,7 @@ const dashboardResults=searchTerm?active.filter(c=>{
 const dashboardPages=Math.max(1,Math.ceil(dashboardResults.length/16));
 const safeDashboardPage=Math.min(dashboardPage,dashboardPages-1);
 const supplierMatches=supplierOptions.filter(x=>(x.supplier_name+' '+x.supplier_code).toLocaleLowerCase('nl').includes(supplierQuery.trim().toLocaleLowerCase('nl'))).slice(0,40);
-const navigation=[...(rep?[['search',Search,'Artikel zoeken']]:[]),['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],['archived',Archive,'Archief'],...(!rep||current?[['detail',ClipboardList,'Details']]:[])];
+const navigation=[...(rep?[['search',Search,'Artikel zoeken']]:[]),['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],['archived',Archive,'Archief'],...(!rep||current?[['detail',ClipboardList,'Details']]:[]),...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[])];
 const mobileNav=['dashboard','containers','world-map'].map(key=>navigation.find(([id])=>id===key));
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
 const readonlyList=(rows,empty)=>rows.length?rows.map(c=><article key={c.id} className="tracker-rep-result"><div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatTrackerDate(c.eta):'Nog geen ETA'}</strong><p>{port(c)} · {c.container_number}</p></div><button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>openDetails(c.id)}>Details</button></article>):<p>{empty}</p>;
@@ -533,7 +539,7 @@ return <main className="tracker-app-shell">
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
   <div className="tracker-mobile-drawer-body">
    <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
-   <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived'].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
+   <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived',REP_START_PREVIEW].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
    <button type="button" className="secondary" onClick={()=>db.auth.signOut()}><LogOut size={18} aria-hidden="true"/>Uitloggen</button></nav>
   </div>
  </dialog>
@@ -545,7 +551,7 @@ return <main className="tracker-app-shell">
     <div className="tracker-sidebar-brand">Container Tracker<small>Inkoop · Logistiek</small></div>
     <button type="button" className="tracker-sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} title={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-label={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-expanded={!sidebarCollapsed}>{sidebarCollapsed?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button>
    </div>
-   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} title={sidebarCollapsed?label:undefined} aria-current={view===k?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
+   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={k===REP_START_PREVIEW?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
   </aside>
   <div className="tracker-workspace">
    <header className="tracker-topbar">{desktop
@@ -554,14 +560,17 @@ return <main className="tracker-app-shell">
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&<p role="status">Laden…</p>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails}/></React.Suspense>}
-    {rep&&view==='search'&&<RepresentativeSearch containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} onDetails={openDetails} formatDate={formatTrackerDate}/>}
+    {isRepPreview&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
+    {((rep&&view==='search')||(isRepPreview&&view===REP_START_PREVIEW))&&<RepresentativeSearch containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} onDetails={openDetails} formatDate={formatTrackerDate}/>}
     {rep&&view==='dashboard'&&<section><div className="tracker-dashboard-heading"><h1>Containerdashboard</h1><button type="button" onClick={()=>changeView('search')}><Search size={16}/> Artikel zoeken</button></div>{readonlyList([...active].sort((a,b)=>(a.eta||'9999').localeCompare(b.eta||'9999')),'Geen actieve containers.')}</section>}
     {rep&&view==='containers'&&<section><h1>Actieve containers</h1>{readonlyList(active,'Geen actieve containers.')}</section>}
     {rep&&view==='archived'&&<section><h1>Archief</h1>{readonlyList(data.filter(c=>c.archived),'Het archief is nog leeg.')}</section>}
-    {rep&&view==='detail'&&(!current?<p>Kies eerst een container.</p>:<section>
-     <div className="tracker-dashboard-heading tracker-detail-heading"><h1>{current.container_number}</h1><button type="button" className="secondary" onClick={()=>changeView(origin)}>Terug{origin==='search'?' naar zoeken':''}</button></div>
+    {(rep||isRepPreview)&&view==='detail'&&(!current?<p>Kies eerst een container.</p>:<section>
+     <div className="tracker-dashboard-heading tracker-detail-heading"><h1>{current.container_number}</h1><button type="button" className="secondary" onClick={()=>changeView(origin)}>Terug{origin==='search'||isRepPreview?' naar zoeken':''}</button></div>
      <article><h3>Containerstatus</h3><dl className="tracker-detail-facts"><div><dt>Verwachte aankomst in de haven</dt><dd>{current.eta?formatTrackerDate(current.eta):'Nog geen ETA'}</dd></div><div><dt>Bestemmingshaven</dt><dd>{port(current)}</dd></div><div><dt>Geplande losdatum</dt><dd>{formatTrackerDate(current.unloading_date)}</dd></div></dl></article>
-     <h2>Artikelen</h2>{current.container_suppliers.flatMap(s=>s.article_lines).map(i=><article key={i.id} className={'tracker-note-card'+(desktop?' tracker-rep-note-row':'')}>{desktop
+     <h2>Artikelen</h2>{current.container_suppliers.flatMap(s=>s.article_lines).map(i=><article key={i.id} className={'tracker-note-card'+(desktop?' tracker-rep-note-row':'')}>{isRepPreview
+      ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><p className="tracker-inline-note-text">{i.unloading_instructions||'Geen losinstructies ingevuld.'}</p></div></>
+      : desktop
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><InlineUnloadingNote line={i} save={saveNote}/></div></>
       : <><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></>}</article>)}
     </section>)}
@@ -588,7 +597,7 @@ return <main className="tracker-app-shell">
 </div><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan of zoeken…':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{deleteNotice&&<p role="status">{deleteNotice}</p>}{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}<button type="button" className="secondary tracker-delete-trigger" aria-label={'Verwijder container '+c.container_number} disabled={archivingId!==null||loading} onClick={()=>{setDeleteNotice('');setDeletingContainer(c)}}>Verwijderen</button></div></div></article>)}
 {deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
-{!rep&&view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
+{!rep&&!isRepPreview&&view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
  <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy||creatingContainer} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>

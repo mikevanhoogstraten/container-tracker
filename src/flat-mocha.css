@@ -101,3 +101,26 @@
 :root body .tracker-flat-dashboard #dashboard-search {
  border:1px solid var(--mocha-lavender);
 }
+
+/* Temporary representative start-page link and read-only preview banner. */
+.tracker-rep-preview-link .tracker-nav-label {
+  white-space: normal;
+  line-height: 1.25;
+}
+.tracker-rep-preview-link svg { flex: none; }
+.tracker-rep-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  color: var(--mocha-lavender);
+  font-size: 13px;
+}
+.tracker-rep-preview-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+}
