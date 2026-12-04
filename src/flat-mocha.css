@@ -124,3 +124,70 @@
   gap: 5px;
   min-height: 44px;
 }
+
+.tracker-card-status .tracker-status-short { display: none; }
+
+@media (max-width: 760px) {
+  .tracker-container-card { container-type: inline-size; }
+  .tracker-card-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+  }
+  .tracker-card-identity { gap: 5px; }
+  .tracker-card-identity h3 {
+    font-size: clamp(12px, 4.4cqi, 16px);
+    line-height: 1.15;
+    letter-spacing: -.035em;
+    white-space: nowrap;
+  }
+  .tracker-card-carrier-mark {
+    width: clamp(26px, 10.4cqi, 38px);
+    height: 30px;
+  }
+  .tracker-card-carrier-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 3px;
+    background: white;
+    border-radius: 7px;
+  }
+  .tracker-card-carrier-mark img:not([hidden]) + svg,
+  .tracker-card-carrier-mark img[hidden] { display: none; }
+  .tracker-card-actions { flex-wrap: nowrap; gap: 2px; }
+  .tracker-card-actions .tracker-small-copy { display: flex; }
+  :root body .tracker-card-actions :is(a, button) {
+    width: clamp(30px, 12.5cqi, 44px);
+    min-height: 44px;
+    padding: 0 !important;
+  }
+  .tracker-card-actions svg { flex: none; }
+  :root body .tracker-card-status { flex-wrap: nowrap; gap: clamp(3px, 1.25cqi, 6px); }
+  :root body .tracker-card-status > span {
+    align-items: center;
+    flex: none;
+    padding: 3px clamp(4px, 1.2cqi, 6px);
+    gap: clamp(2px, 0.9cqi, 4px) !important;
+    font-size: clamp(10px, 3.2cqi, 12px) !important;
+  }
+  :root body .tracker-card-status .tracker-status-symbol {
+    width: 12px !important;
+    flex: none;
+  }
+  @container (max-width: 320px) {
+    .tracker-status-label:has(+ .tracker-status-short) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .tracker-card-status .tracker-status-short { display: inline; }
+  }
+}
+
+@media (max-width: 359px) {
+  .tracker-container-card { padding-inline: 12px; }
+}
