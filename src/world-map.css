@@ -30,3 +30,14 @@
 .tracker-map-results li .tracker-map-container-list button,.tracker-map-missing button{padding:8px 10px;font-size:12px;min-height:37px}
 .tracker-map-missing p{margin:4px 0 0;font-size:13px}
 @media(max-width:600px){.tracker-map-heading{align-items:flex-start;flex-direction:column}.tracker-map-meta span:last-child{margin-left:0}.tracker-map-canvas{height:clamp(280px,41dvh,365px)}}
+
+:root[data-theme=dark] .tracker-map-canvas{background:#14263f;--tracker-map-coast:#698298;--tracker-map-land:#344f61}
+:root[data-theme=dark] :is(.tracker-map-frame,.tracker-map-results ul,.tracker-map-results li+li,.tracker-map-empty){border-color:var(--line)}
+:root[data-theme=dark] .tracker-map-meta{color:var(--muted)}
+:root[data-theme=dark] :is(.tracker-map-results ul,.tracker-map-reset,.tracker-map-canvas .leaflet-bar a,.tracker-map-canvas .leaflet-popup-content-wrapper,.tracker-map-canvas .leaflet-popup-tip,.tracker-map-canvas .leaflet-control-attribution){
+ background:var(--surface)!important;color:var(--ink)!important;
+}
+:root[data-theme=dark] .tracker-map-results .tracker-map-selected{background:var(--tracker-raised)}
+:root[data-theme=dark] .tracker-map-results .tracker-map-ship.secondary{background:transparent;color:var(--ink)}
+:root[data-theme=dark] .tracker-map-ship span{background:var(--accent-soft);color:var(--tracker-link)}
+:root[data-theme=dark] .tracker-map-ship .tracker-map-ship-old{background:var(--tracker-input);color:var(--muted)}

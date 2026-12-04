@@ -98,7 +98,7 @@ export default function WorldMap({db,containers,loading,onDetails}) {
       minZoom:-1,maxZoom:8,zoomSnap:.1,zoomDelta:.8,scrollWheelZoom:false,attributionControl:false});
     mapRef.current=map;
     L.control.scale({imperial:false}).addTo(map);
-    L.geoJSON(land,{interactive:false,style:{stroke:true,color:'#adbbc4',weight:.8,fillColor:'#dbe3e7',fillOpacity:1}}).addTo(map);
+    L.geoJSON(land,{interactive:false,style:{stroke:true,color:'var(--tracker-map-coast,#adbbc4)',weight:.8,fillColor:'var(--tracker-map-land,#dbe3e7)',fillOpacity:1}}).addTo(map);
     markers.current=L.layerGroup().addTo(map);
     reset();
     const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));
