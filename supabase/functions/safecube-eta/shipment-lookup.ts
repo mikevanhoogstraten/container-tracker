@@ -1,6 +1,6 @@
 export type LookupType = "CT" | "BL" | "BK";
 type Tracking = {
- vessel:string|null; carrier:string|null; carrier_code:string|null; pol:string|null; pod:string|null;
+ vessel:string|null; carrier:string|null; carrier_code:string|null; pol:string|null; pod:string|null; pod_code:string|null;
  status:string|null; eta:string|null; provider_updated_at:string|null; retrieved_at:string;
  lookup_type:LookupType; lookup_reference?:string;
 };
@@ -36,7 +36,7 @@ export function parseShipment(data:any,container:string,number:string,type:Looku
  // For a shared document, take only this container's unambiguous destination event.
  const eta=actualArrival?null:multi?(estimates.length===1?estimates[0]:null):pod?.actual===false?date(pod.date):null;
  const tracking:Tracking={vessel,carrier:clean(data?.metadata?.sealineName),carrier_code:clean(data?.metadata?.sealine),
-  pol:clean(data?.route?.pol?.location?.name),pod:clean(pod?.location?.name),
+  pol:clean(data?.route?.pol?.location?.name),pod:clean(pod?.location?.name),pod_code:/^[A-Z]{2}[A-Z2-9]{3}$/.test(podCode)?podCode:null,
   status:actualArrival?"DELIVERED":clean(matched?.status)||(!multi?clean(data?.metadata?.shippingStatus):null),eta,
   provider_updated_at:clean(data?.metadata?.updatedAt),retrieved_at:new Date(now).toISOString(),
   lookup_type:type,...(type==="CT"?{}:{lookup_reference:number})};

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from "npm:@supabase/supabase-js@2.49.0";
 import {lookupEta,lookupLabel} from "./shipment-lookup.ts";
+import {lookupVoyageSchedule} from "./voyage-schedule.ts";
 const origin="https://mikevanhoogstraten.github.io";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
@@ -32,7 +33,7 @@ Deno.serve(async(req:Request)=>{
  const id=body?.containerId,readLastCheck=body?.action==="last_check";
  if(body?.manual!==true&&!readLastCheck)return reply({message:"Gebruik de handmatige trackingknop."},400);
  if(typeof id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({message:"Invalid container"},400);
- const {data:c,error}=await db.from("containers").select("id,container_number,eta,vessel,archived,created_at,tracking_snapshot,carrier_override,bl_number").eq("id",id).single();
+ const {data:c,error}=await db.from("containers").select("id,container_number,eta,vessel,archived,created_at,tracking_snapshot,carrier_override,bl_number,voyage_number,discharge_port_code,schedule_eta,actual_arrival").eq("id",id).single();
  if(error||!c)return reply({message:"Container not found"},404);
  if(readLastCheck){
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -76,26 +77,62 @@ Deno.serve(async(req:Request)=>{
    :reason.startsWith("HTTP")?"Safecube gaf geen bruikbaar resultaat ("+reason+")."
    :reason==="request_failed"?"De Safecube-aanvraag kon niet worden afgerond."
    :"Safecube vond geen ETA voor deze container.";
-  if(!tracking){const last_check=await finish(failed?"request_failed":"no_data");return reply({last_check,message:statusText+suffix});}
-  const {eta,vessel}=tracking;
+  const eta=tracking?.eta;
+  const vessel=tracking?.vessel;
   const previous=c.tracking_snapshot;
   const previousEta=previous?.eta&&previous?.retrieved_at
     ?{eta:previous.eta,retrieved_at:previous.retrieved_at,lookup_type:previous.lookup_type}
     :previous?.last_eta_result;
-  const snapshot=!eta&&previousEta?{...tracking,last_eta_result:previousEta}:tracking;
-  const patch:Record<string,unknown>={tracking_snapshot:snapshot};
+  const patch:Record<string,unknown>={};
+  if(tracking)patch.tracking_snapshot=!eta&&previousEta?{...tracking,last_eta_result:previousEta}:tracking;
   // Respect manual values. A later update never overwrites a concurrent manual edit.
   if(eta&&(!c.eta||c.eta===c.tracking_snapshot?.eta))patch.eta=eta;
   if(!c.vessel&&vessel)patch.vessel=vessel;
+  if((eta||reason==="already_arrived")&&c.schedule_eta?.source==="Tracking One · vaarschema")patch.schedule_eta=null;
+
+  let scheduleNotice="",foundSchedule=false;
+  // Not a substitute for provider downtime or a confirmed actual arrival.
+  if(!eta&&!failed&&reason!=="already_arrived"&&!c.actual_arrival){
+   // This release only enables Safecube. A later, separately approved release may supply a schedule-provider key.
+   const key=null;
+   const result=await lookupVoyageSchedule({
+    vessel:c.vessel||tracking?.vessel||previous?.vessel,
+    voyage:c.voyage_number,
+    portCode:c.discharge_port_code||tracking?.pod_code||previous?.pod_code,
+    carrier:sealine||tracking?.carrier_code||previous?.carrier_code,
+   },key);
+   if(result.state==="matched"){
+    patch.schedule_eta=result.schedule;
+    foundSchedule=true;
+    scheduleNotice=result.schedule.match_type==="direction_change"
+     ?" Het vaarschema toont voor dit schip aan dezelfde loshaven een ander voyage ("+result.schedule.voyage+" in plaats van "+result.schedule.input_voyage+"). Dit is een scheepsindicatie; controleer welk voyage voor je container geldt."
+     :" Indicatieve scheeps-ETA gevonden voor dit voyage en deze loshaven; dit bevestigt niet dat de container aan boord is.";
+   }else if(result.state==="not_configured"){
+    scheduleNotice=" Er is nog geen automatische vaarschemabron aangesloten.";
+   }else if(result.state==="needs_details"){
+    scheduleNotice=" Vul schip, voyagenummer en loshavencode in bij Transportgegevens en kies de rederij.";
+   }else if(result.state==="no_match"){
+    scheduleNotice=" Geen eenduidige scheeps-ETA gevonden voor dit schip, voyage en deze loshaven.";
+   }else scheduleNotice=" Het vaarschema is tijdelijk niet beschikbaar.";
+  }
+  if(!Object.keys(patch).length){
+   const last_check=await finish(failed?"request_failed":"no_data");
+   return reply({last_check,message:statusText+suffix+scheduleNotice});
+  }
   let q=db.from("containers").update(patch).eq("id",id).eq("container_number",c.container_number).eq("archived",false);
-  if(tracking.lookup_type!=="CT")q=c.bl_number===null?q.is("bl_number",null):q.eq("bl_number",c.bl_number);
+  if(tracking?.lookup_type!=="CT"||foundSchedule)q=c.bl_number===null?q.is("bl_number",null):q.eq("bl_number",c.bl_number);
   q=c.carrier_override==null?q.is("carrier_override",null):q.eq("carrier_override",c.carrier_override);
-  if(patch.eta)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
-  if(patch.vessel)q=c.vessel===null?q.is("vessel",null):q.eq("vessel",c.vessel);
-  const updated=await q.select("eta,tracking_snapshot").maybeSingle();
+  if(patch.eta||foundSchedule)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
+  if(patch.vessel||foundSchedule)q=c.vessel===null?q.is("vessel",null):q.eq("vessel",c.vessel);
+  if(foundSchedule){
+   q=c.voyage_number==null?q.is("voyage_number",null):q.eq("voyage_number",c.voyage_number);
+   q=c.discharge_port_code==null?q.is("discharge_port_code",null):q.eq("discharge_port_code",c.discharge_port_code);
+   q=q.is("actual_arrival",null);
+  }
+  const updated=await q.select("eta,tracking_snapshot,schedule_eta").maybeSingle();
   if(updated.error||!updated.data){const last_check=await finish("not_saved");return reply({last_check,message:"Tracking niet opgeslagen; container mogelijk inmiddels aangepast."});}
-  const last_check=await finish(eta?"saved":failed?"request_failed":"partial_saved");
+  const last_check=await finish(eta?"saved":foundSchedule?"schedule_saved":failed?"request_failed":"partial_saved");
   return reply({last_check,eta,stored_eta:updated.data.eta,tracking:updated.data.tracking_snapshot,source:"Safecube",
-    message:eta?"ETA opgehaald via "+lookupLabel(tracking.lookup_type)+".":statusText+suffix});
+    message:eta?"ETA opgehaald via "+lookupLabel(tracking.lookup_type)+".":statusText+suffix+scheduleNotice});
  }catch{const last_check=await finish("request_failed");return reply({last_check,message:"Safecube-aanvraag mislukt; bestaande gegevens blijven intact."});}
 });

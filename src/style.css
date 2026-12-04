@@ -109,3 +109,9 @@ article{border-color:var(--line);border-radius:var(--radius);box-shadow:0 2px 6p
 .tracker-card-meta .tracker-card-carrier{align-items:center}
 .tracker-card-carrier dt{padding-right:3px}
 .tracker-overview-carrier{margin:5px 0 9px;font-size:13px;font-weight:650}
+.tracker-voyage-fields,.tracker-voyage-estimate{margin:14px 0;padding:13px;border:1px solid #dbe5ec;border-radius:10px;background:#f4f8fb}
+.tracker-voyage-fields h4{margin:0 0 12px}
+.tracker-voyage-help,.tracker-voyage-estimate p{font-size:13px;margin:9px 0}
+.tracker-voyage-estimate{background:#fffbec;border-color:#ead9a2;color:#684a00}
+.tracker-create-voyage{grid-column:1/-1;background:#f4f8fb;border:1px solid #dbe5ec;border-radius:10px;padding:12px}
+.tracker-create-voyage>p{margin:0 0 9px;font-size:13px;font-weight:650}
