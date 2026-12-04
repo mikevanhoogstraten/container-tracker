@@ -5,6 +5,8 @@ import {RepresentativeSearch,UnloadingNote,port} from './Representative.jsx';
 import './mobile-roles.css';
 import {VoyageFields,currentVoyageSchedule} from './VoyageFields.jsx';
 import {emptyContainerDraft,containerValues,saveAndStartEta} from './create-container.js';
+import DeleteContainerDialog from './DeleteContainerDialog.jsx';
+import {deleteActiveContainer} from './delete-container.js';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
@@ -156,6 +158,7 @@ function App(){
 function TrackerApp({session,rep}){const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[articleOptions,setArticleOptions]=useState([]),[articleLookup,setArticleLookup]=useState(''),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
 const creationLocked=useRef(false);
+const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
 const drawer=useRef(null);
 function changeView(next){
  drawer.current?.close();
@@ -495,6 +498,13 @@ function dashboardCard(c){
  </article>
 }
 function containerOverview(c, archived=false){return <article key={c.id} style={{marginBottom:16}}><div className="between" style={{gap:16,flexWrap:'wrap',alignItems:'flex-start'}}><div><h3 style={{margin:'0 0 12px'}}>{c.container_number}</h3>{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12}}><div><small>{trackingReferenceLabel}</small><div><strong>{c.bl_number||'Niet ingevuld'}</strong></div></div><div><small>Boot</small><div><strong>{c.vessel||'Niet ingevuld'}</strong><VesselFinderLink name={c.vessel}/></div></div><div><small>ETA</small><div><strong>{c.eta?new Date(c.eta+'T12:00:00').toLocaleDateString('nl-NL'):'Niet ingevuld'}</strong></div></div></div></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details openen</button>{archiveButton(c,!archived)}</div></div>{contents(c)}</article>}
+async function removeActiveContainer(container){
+ const id=await deleteActiveContainer(db,container.id);
+ setData(rows=>rows.filter(r=>r.id!==id));
+ setSelected(previous=>previous===id?null:previous);
+ setDeletingContainer(null);
+ setDeleteNotice('Container '+container.container_number+' verwijderd.');
+}
 function archiveButton(c, archived){return <button type="button" className="secondary" disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Archiveren':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=dashboardQuery.trim().toLocaleLowerCase('nl');
 const dashboardResults=searchTerm?active.filter(c=>{
@@ -566,7 +576,8 @@ return <main className="tracker-app-shell">
   <label>Voyagenummer<input type="text" maxLength={40} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="bijv. 014W" value={draft.voyage_number} onChange={e=>setDraft({...draft,voyage_number:e.target.value})}/></label>
   <label>Loshavencode (UN/LOCODE)<input type="text" maxLength={5} autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="bijv. NLRTM" value={draft.discharge_port_code} onChange={e=>setDraft({...draft,discharge_port_code:e.target.value})}/></label>
  </div>
-</div><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan of zoeken…':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}</div></div></article>)}</>}
+</div><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan of zoeken…':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{deleteNotice&&<p role="status">{deleteNotice}</p>}{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}<button type="button" className="secondary tracker-delete-trigger" aria-label={'Verwijder container '+c.container_number} disabled={archivingId!==null||loading} onClick={()=>{setDeleteNotice('');setDeletingContainer(c)}}>Verwijderen</button></div></div></article>)}
+{deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
 {!rep&&view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
  <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='world-map'?'world-map':'containers')}>Terug</button></div>
