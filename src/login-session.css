@@ -1,0 +1,40 @@
+.tracker-login-remember {
+ display:grid;
+ grid-template-columns:20px minmax(0,1fr);
+ align-items:center;
+ column-gap:11px;
+ row-gap:4px;
+ min-height:44px;
+ padding-block:4px;
+ font-size:14px;
+ cursor:pointer;
+}
+:root body .tracker-login .tracker-login-remember input[type=checkbox] {
+ appearance:none;
+ position:relative;
+ width:20px;
+ height:20px;
+ margin:0;
+ padding:0;
+ border:1.5px solid var(--mocha-lavender);
+ border-radius:5px;
+ cursor:inherit;
+}
+:root body .tracker-login .tracker-login-remember input[type=checkbox]:checked {
+ background:var(--mocha-lavender);
+}
+.tracker-login-remember input:checked::after {
+ content:"";
+ position:absolute;
+ inset:3px 6px 5px 5px;
+ border:solid var(--mocha-crust);
+ border-width:0 2px 2px 0;
+ transform:rotate(45deg);
+}
+.tracker-login-remember small {
+ grid-column:2;
+ color:var(--muted);
+ font-size:12px;
+ font-weight:400;
+ letter-spacing:normal;
+}

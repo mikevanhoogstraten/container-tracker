@@ -13,8 +13,11 @@ import './desktop-layout.css';
 import './desktop-mocha.css';
 import './flat-mocha.css';
 import ArticleNumberField from './ArticleNumberField.jsx';
+import {createLoginSessionStorage} from './login-session.js';
+import './login-session.css';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
-const db=url&&key?createClient(url,key):null;
+const loginSession=url&&key?createLoginSessionStorage(url):null;
+const db=loginSession?createClient(url,key,{auth:{storageKey:loginSession.storageKey,storage:loginSession.storage}}):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
 // Temporary Inkoop-only navigation entry; remove by turning this flag off.
 const REP_START_PREVIEW='rep-start-preview';
@@ -123,12 +126,13 @@ function EtaCheckStatus({snapshot,lastCheck,unavailable}){
 function App(){
  const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(false);
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[loginError,setLoginError]=useState(''),[submitting,setSubmitting]=useState(false);
+ const [remember,setRemember]=useState(false);
  const [access,setAccess]=useState(null),[retry,setRetry]=useState(0);
  useEffect(()=>{
   if(!db)return;
   let alive=true;
   const {data:{subscription}}=db.auth.onAuthStateChange((_event,next)=>{
-   if(alive){setSession(next);setAuthReady(true)}
+   if(alive){setSession(next);setAuthReady(true);if(_event==='SIGNED_OUT')setRemember(false)}
   });
   return()=>{alive=false;subscription.unsubscribe()};
  },[]);
@@ -148,12 +152,18 @@ function App(){
   <p className="tracker-eyebrow">Logistiek · Inkoop</p><h1>Container Tracker</h1><p>Log in met je goedgekeurde account.</p>
   <form onSubmit={async e=>{
    e.preventDefault();if(submitting)return;setSubmitting(true);setLoginError('');
+   loginSession.setRemember(remember);
    try{const{error}=await db.auth.signInWithPassword({email,password});if(error)setLoginError('Inloggen mislukt. Controleer je e-mailadres en wachtwoord.');else setPassword('')}
    catch{setLoginError('Inloggen lukt op dit moment niet. Probeer het opnieuw.')}
    finally{setSubmitting(false)}
   }}>
    <label>E-mailadres<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
    <label>Wachtwoord<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+   <label className="tracker-login-remember">
+    <input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} aria-labelledby="remember-label" aria-describedby="remember-device" disabled={submitting}/>
+    <span id="remember-label">Ingelogd blijven</span>
+    <small id="remember-device">Alleen op je eigen toestel.</small>
+   </label>
    <button disabled={submitting}>{submitting?'Inloggen…':'Inloggen'}</button>
   </form>
   {loginError&&<p className="error" role="alert">{loginError}</p>}
