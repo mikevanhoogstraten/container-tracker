@@ -8,7 +8,7 @@ type Candidate = {
   id: string;
   container_number: string;
   bl_number?: string;
-  tracking_snapshot?: { status?: string; lookup_type?: string; carrier_code?: string };
+  tracking_snapshot?: { status?: string; lookup_type?: string; lookup_reference?: string; carrier_code?: string };
 };
 const status = (state: string) => ({state});
 const validContainer = /^[A-Z]{4}\d{7}$/;
@@ -25,8 +25,8 @@ export function parsePosition(data: any, container: string, type: string, number
     return status("not_sailing");
   const ais = data?.routeData?.ais;
   if (ais?.status === "NOT_ON_BOARD") return status("not_sailing");
-  // A shipment-level BL position can refer to another container on a different ship.
-  if (type === "BL" && containers.length !== 1) return status("ambiguous_bl");
+  // A document-level position can refer to another container on a different ship.
+  if (type !== "CT" && containers.length !== 1) return status("ambiguous_bl");
   if (ais?.status !== "OK") return status("no_ais");
   const p = ais?.data?.lastVesselPosition, vessel = ais?.data?.vessel;
   const lat = p?.lat, lng = p?.lng, millis = typeof p?.updatedAt === "string" ? Date.parse(p.updatedAt) : NaN;
@@ -43,10 +43,11 @@ export async function collect(candidates: Candidate[], apiKey: string, request: 
   const items = candidates.map(c => {
     const snapshot = c.tracking_snapshot ?? {};
     const container = norm(c.container_number);
-    const type = snapshot.lookup_type === "BL" ? "BL" : "CT";
-    const number = type === "BL" ? norm(c.bl_number) : container;
+    const type = snapshot.lookup_type === "BK" ? "BK" : snapshot.lookup_type === "BL" ? "BL" : "CT";
+    const number = type === "CT" ? container : norm(c.bl_number);
     const sealine = norm(snapshot.carrier_code);
-    const valid = validContainer.test(container) && (type !== "BL" || validBL.test(number));
+    const referenceMatches = snapshot.lookup_reference ? norm(snapshot.lookup_reference) === number : type !== "BK";
+    const valid = validContainer.test(container) && (type === "CT" || (validBL.test(number) && referenceMatches));
     return {id:c.id, container, type, number, sealine, valid};
   });
   const sought = new Set(items.filter(i => i.valid).map(i => i.number));

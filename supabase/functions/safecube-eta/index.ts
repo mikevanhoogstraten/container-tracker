@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from "npm:@supabase/supabase-js@2.49.0";
+import {lookupEta,lookupLabel} from "./shipment-lookup.ts";
 const origin="https://mikevanhoogstraten.github.io";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
@@ -66,50 +67,16 @@ Deno.serve(async(req:Request)=>{
   return {attempted_at:claimTime,outcome};
  };
  try{
-  const norm=(x:unknown)=>typeof x==="string"?x.trim().toUpperCase():"";
-  const clean=(x:unknown)=>typeof x==="string"&&x.trim()?x.trim().slice(0,200):null;
-  const date=(x:unknown)=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(x)&&Number.isFinite(Date.parse(x))?x.slice(0,10):null;
-  async function lookup(number:string,type:"CT"|"BL"){
-   const endpoint=new URL("https://api.sinay.ai/container-tracking/api/v2/shipment");
-   endpoint.search=new URLSearchParams({shipmentNumber:number,shipmentType:type,route:"false",ais:"false"}).toString();
-   if(sealine)endpoint.searchParams.set("sealine",sealine);
-   const response=await fetch(endpoint,{headers:{API_KEY:apiKey!,accept:"application/json"},signal:AbortSignal.timeout(25000)});
-   if(!response.ok){
-    if(response.status===404)return {tracking:null,reason:"not_found",retry:true};
-    return {tracking:null,reason:"HTTP "+response.status,retry:false};
-   }
-   const data=await response.json(),pod=data?.route?.pod;
-   const containers=Array.isArray(data?.containers)?data.containers:[];
-   const matched=containers.find((x:any)=>norm(x?.number)===n);
-   if(type==="BL"?(!matched||norm(data?.metadata?.shipmentNumber)!==number):(norm(data?.metadata?.shipmentNumber)!==n&&!matched))return {tracking:null,reason:"no_match",retry:true};
-   const arrived=matched?.status==="DELIVERED"||data?.metadata?.shippingStatus==="DELIVERED"||pod?.actual===true;
-   const events=Array.isArray(matched?.events)?matched.events:[];
-   const vesselEvents=events.filter((e:any)=>e?.isActual===true&&clean(e?.vessel?.name)&&date(e?.date)&&Date.parse(e.date)<=Date.now()).sort((a:any,b:any)=>Date.parse(b.date)-Date.parse(a.date));
-   const multi=type==="BL"&&containers.length>1;
-   const vessel=clean(vesselEvents[0]?.vessel?.name)||(!multi&&Array.isArray(data?.vessels)&&data.vessels.length===1?clean(data.vessels[0]?.name):null);
-   const podCode=norm(pod?.location?.locode),podName=norm(pod?.location?.name);
-   const arrivals=events.filter((e:any)=>e?.eventCode==="ARRI"&&e?.routeType==="SEA"&&date(e.date)&&(podCode?norm(e?.location?.locode)===podCode:podName&&norm(e?.location?.name)===podName));
-   const actualArrival=arrived||arrivals.some((e:any)=>e.isActual===true);
-   const estimates=[...new Set(arrivals.filter((e:any)=>e.isActual===false).map((e:any)=>date(e.date)))];
-   const eta=actualArrival?null:multi?(estimates.length===1?estimates[0]:null):pod?.actual===false?date(pod.date):null;
-   const tracking={vessel,carrier:clean(data?.metadata?.sealineName),carrier_code:clean(data?.metadata?.sealine),pol:clean(data?.route?.pol?.location?.name),pod:clean(pod?.location?.name),status:clean(matched?.status)||clean(data?.metadata?.shippingStatus),eta,provider_updated_at:clean(data?.metadata?.updatedAt),retrieved_at:new Date().toISOString(),lookup_type:type};
-   const usable=Object.entries(tracking).some(([k,v])=>!["retrieved_at","provider_updated_at","lookup_type"].includes(k)&&v);
-   return {tracking:usable?tracking:null,reason:actualArrival?"already_arrived":usable?"partial":"no_data",retry:!actualArrival};
-  }
-  const first=await lookup(n,"CT");
-  let tracking=first.tracking,reason=first.reason,blAttempted=false;
-  const bl=norm(c.bl_number);
-  const validBl=/^[A-Z0-9][A-Z0-9 .\\/_-]{2,99}$/.test(bl);
-  if(!tracking?.eta&&first.retry&&validBl){
-   blAttempted=true;
-   try{
-    const second=await lookup(bl,"BL");
-    if(second.tracking?.eta||(!tracking&&second.tracking))tracking=second.tracking;
-    reason=second.reason;
-   }catch{reason="BL-aanvraag mislukt";}
-  }
-  const suffix=blAttempted?" Ook gezocht op BL-nummer.":!tracking?.eta&&first.retry&&!validBl?" Vul een geldig BL-nummer in voor een tweede zoekpoging.":"";
-  if(!tracking){const last_check=await finish(reason.startsWith("HTTP")||reason==="BL-aanvraag mislukt"?"request_failed":"no_data");return reply({last_check,message:(reason==="already_arrived"?"Safecube meldt dat de zending al is aangekomen.":reason.startsWith("HTTP")?"Safecube gaf geen bruikbaar resultaat ("+reason+").":"Safecube heeft geen overeenkomende trackinggegevens.")+suffix});}
+  const {tracking,reason,attempted,usableReference,mayLookUpReference}=await lookupEta({container:n,reference:c.bl_number,apiKey,sealine});
+  const suffix=attempted.includes("BK")?" Ook gezocht op B/L- en boekingsnummer."
+   :attempted.includes("BL")?" Ook gezocht op B/L-nummer."
+   :mayLookUpReference&&!usableReference?" Vul het B/L- of boekingsnummer van de rederij in om ook daarop te zoeken.":"";
+  const failed=reason.startsWith("HTTP")||reason==="request_failed";
+  const statusText=reason==="already_arrived"?"Safecube meldt dat de zending al is aangekomen."
+   :reason.startsWith("HTTP")?"Safecube gaf geen bruikbaar resultaat ("+reason+")."
+   :reason==="request_failed"?"De Safecube-aanvraag kon niet worden afgerond."
+   :"Safecube vond geen ETA voor deze container.";
+  if(!tracking){const last_check=await finish(failed?"request_failed":"no_data");return reply({last_check,message:statusText+suffix});}
   const {eta,vessel}=tracking;
   const previous=c.tracking_snapshot;
   const previousEta=previous?.eta&&previous?.retrieved_at
@@ -121,11 +88,14 @@ Deno.serve(async(req:Request)=>{
   if(eta&&(!c.eta||c.eta===c.tracking_snapshot?.eta))patch.eta=eta;
   if(!c.vessel&&vessel)patch.vessel=vessel;
   let q=db.from("containers").update(patch).eq("id",id).eq("container_number",c.container_number).eq("archived",false);
-  if(tracking.lookup_type==="BL")q=c.bl_number===null?q.is("bl_number",null):q.eq("bl_number",c.bl_number);
+  if(tracking.lookup_type!=="CT")q=c.bl_number===null?q.is("bl_number",null):q.eq("bl_number",c.bl_number);
+  q=c.carrier_override==null?q.is("carrier_override",null):q.eq("carrier_override",c.carrier_override);
   if(patch.eta)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
   if(patch.vessel)q=c.vessel===null?q.is("vessel",null):q.eq("vessel",c.vessel);
   const updated=await q.select("eta,tracking_snapshot").maybeSingle();
   if(updated.error||!updated.data){const last_check=await finish("not_saved");return reply({last_check,message:"Tracking niet opgeslagen; container mogelijk inmiddels aangepast."});}
-  const last_check=await finish(eta?"saved":"partial_saved");return reply({last_check,eta,stored_eta:updated.data.eta,tracking:updated.data.tracking_snapshot,source:"Safecube",message:eta?"ETA opgehaald via "+(tracking.lookup_type==="BL"?"BL-nummer":"containernummer")+".":"Trackinggegevens opgeslagen; nog geen geschatte aankomstdatum."+suffix});
+  const last_check=await finish(eta?"saved":failed?"request_failed":"partial_saved");
+  return reply({last_check,eta,stored_eta:updated.data.eta,tracking:updated.data.tracking_snapshot,source:"Safecube",
+    message:eta?"ETA opgehaald via "+lookupLabel(tracking.lookup_type)+".":statusText+suffix});
  }catch{const last_check=await finish("request_failed");return reply({last_check,message:"Safecube-aanvraag mislukt; bestaande gegevens blijven intact."});}
 });
