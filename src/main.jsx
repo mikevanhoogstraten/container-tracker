@@ -1,6 +1,8 @@
-import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
+import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 import CarrierBrand from './CarrierBrand.jsx';
 import {carrierBrand} from './carrier-brand.js';
+import {RepresentativeSearch,UnloadingNote,port} from './Representative.jsx';
+import './mobile-roles.css';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
@@ -102,7 +104,66 @@ function EtaCheckStatus({snapshot,lastCheck,unavailable}){
  </div>;
 }
 
-function App(){const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[session,setSession]=useState(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState({container_number:'',vessel:'',bl_number:'',eta:'',etd:''}),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[articleOptions,setArticleOptions]=useState([]),[articleLookup,setArticleLookup]=useState(''),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+function App(){
+ const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(false);
+ const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[loginError,setLoginError]=useState(''),[submitting,setSubmitting]=useState(false);
+ const [access,setAccess]=useState(null),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+  if(!db)return;
+  let alive=true;
+  const {data:{subscription}}=db.auth.onAuthStateChange((_event,next)=>{
+   if(alive){setSession(next);setAuthReady(true)}
+  });
+  return()=>{alive=false;subscription.unsubscribe()};
+ },[]);
+ useEffect(()=>{
+  if(!session?.user?.id){setAccess(null);return}
+  let valid=true;
+  const id=session.user.id;
+  db.rpc('get_tracker_role').then(({data,error})=>{
+   if(valid)setAccess({id,role:['inkoop','vertegenwoordiger'].includes(data)?data:null,error:!!error});
+  }).catch(()=>{if(valid)setAccess({id,role:null,error:true})});
+  return()=>{valid=false}
+ },[session?.user?.id,session?.access_token,retry]);
+ if(!db)return <main><h1>Container Tracker</h1><p>De tracker is nog niet geconfigureerd.</p></main>;
+ if(!authReady)return <main><p role="status">Aanmelding controleren…</p></main>;
+ if(!session)return <main className="login tracker-login">
+  <span className="tracker-brand-mark"><Ship size={25} aria-hidden="true"/></span>
+  <p className="tracker-eyebrow">Logistiek · Inkoop</p><h1>Container Tracker</h1><p>Log in met je goedgekeurde account.</p>
+  <form onSubmit={async e=>{
+   e.preventDefault();if(submitting)return;setSubmitting(true);setLoginError('');
+   try{const{error}=await db.auth.signInWithPassword({email,password});if(error)setLoginError('Inloggen mislukt. Controleer je e-mailadres en wachtwoord.');else setPassword('')}
+   catch{setLoginError('Inloggen lukt op dit moment niet. Probeer het opnieuw.')}
+   finally{setSubmitting(false)}
+  }}>
+   <label>E-mailadres<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+   <label>Wachtwoord<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+   <button disabled={submitting}>{submitting?'Inloggen…':'Inloggen'}</button>
+  </form>
+  {loginError&&<p className="error" role="alert">{loginError}</p>}
+ </main>;
+ if(!access||access.id!==session.user.id)return <main><p role="status">Accountrechten controleren…</p><button className="secondary" onClick={()=>db.auth.signOut()}>Uitloggen</button></main>;
+ if(!access.role)return <main className="login tracker-login"><h1>Container Tracker</h1><p role="alert">{access.error?'Accountrechten konden niet worden opgehaald.':'Dit account heeft nog geen toegang. Vraag Inkoop om je account goed te keuren.'}</p>
+  {access.error&&<button type="button" onClick={()=>{setAccess(null);setRetry(v=>v+1)}}>Opnieuw proberen</button>} <button type="button" className="secondary" onClick={()=>db.auth.signOut()}>Uitloggen</button></main>;
+ return <TrackerApp key={session.user.id+':'+access.role} session={session} rep={access.role==='vertegenwoordiger'}/>;
+}
+
+function TrackerApp({session,rep}){const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState({container_number:'',vessel:'',bl_number:'',eta:'',etd:''}),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[articleOptions,setArticleOptions]=useState([]),[articleLookup,setArticleLookup]=useState(''),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
+const drawer=useRef(null);
+function changeView(next){
+ drawer.current?.close();
+ if(next==='detail')setOrigin(rep?'search':'containers');
+ setView(next);window.scrollTo(0,0);
+}
+function openDetails(id){
+ setSelected(id);setOrigin(view);setView('detail');window.scrollTo(0,0);
+}
+async function saveNote(articleId,instructions){
+ const result=await db.rpc('save_unloading_instructions',{article_line_id:articleId,instructions});
+ if(result.error)throw result.error;
+ setData(data=>data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>a.id===articleId?{...a,unloading_instructions:instructions}:a)}))})));
+}
 useEffect(()=>{
  const onHash=()=>setView(v=>location.hash==='#wereldkaart'?'world-map':v==='world-map'?'dashboard':v);
  addEventListener('hashchange',onHash);
@@ -112,9 +173,33 @@ useEffect(()=>{
  if(view==='world-map'&&location.hash!=='#wereldkaart')history.replaceState(null,'','#wereldkaart');
  else if(view!=='world-map'&&location.hash==='#wereldkaart')history.replaceState(null,'',location.pathname+location.search);
 },[view]);
-useEffect(()=>{if(!db)return;db.auth.getSession().then(({data})=>setSession(data.session));const{data:{subscription}}=db.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
-useEffect(()=>{if(!session){setSealines([]);setSealinesLoaded(false);return;}let cancelled=false;db.functions.invoke('safecube-eta',{body:{action:'sealines'}}).then(({data,error})=>{if(!cancelled&&!error&&Array.isArray(data?.sealines)){setSealines(data.sealines);setSealinesLoaded(true)}}).catch(()=>{});return()=>{cancelled=true}},[session?.user?.id]);
-async function load(){if(!db||!session)return;setLoading(true);const r=await db.from('containers').select('*,container_suppliers(*,article_lines(*))').order('eta',{ascending:true,nullsFirst:false});if(r.error)setError(r.error.message);else{setData(r.data);setError('')}setLoading(false)}useEffect(()=>{if(session){load();loadCatalogs()}else setData([])},[session]);
+useEffect(()=>{if(!session||rep){setSealines([]);setSealinesLoaded(false);return;}let cancelled=false;db.functions.invoke('safecube-eta',{body:{action:'sealines'}}).then(({data,error})=>{if(!cancelled&&!error&&Array.isArray(data?.sealines)){setSealines(data.sealines);setSealinesLoaded(true)}}).catch(()=>{});return()=>{cancelled=true}},[session?.user?.id,rep]);
+async function load(){
+ setLoading(true);
+ try{
+  const result=[];
+  let after=null;
+  const size=150;
+  if(rep){
+   for(;;){
+    const {data,error}=await db.rpc('get_representative_containers',{after_id:after,page_size:size});
+    if(error||!Array.isArray(data))throw error||new Error('Containers zijn niet beschikbaar.');
+    result.push(...data);
+    if(data.length<size)break;
+    const cursor=data.at(-1)?.id;
+    if(!cursor||cursor===after)throw new Error('Containers konden niet volledig worden geladen.');
+    after=cursor;
+   }
+  }else{
+   const {data,error}=await db.from('containers').select('*,container_suppliers(*,article_lines(*,article_unloading_instructions(instructions)))').order('eta',{ascending:true,nullsFirst:false});
+   if(error)throw error;
+   result.push(...data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>({...a,unloading_instructions:a.article_unloading_instructions?.instructions||''}))}))})));
+  }
+  setData(result);setError('');
+ }catch(e){setError(e.message||'Containers zijn niet beschikbaar.')}
+ finally{setLoading(false)}
+}
+useEffect(()=>{load();if(!rep)loadCatalogs()},[session.user.id,rep]);
 async function loadCatalogs(){
   // Supabase hanteert doorgaans een maximum van 1000 rijen per verzoek.
   // Haal daarom alle leveranciers op in pagina's, zodat zoeken overal in de naam werkt.
@@ -140,7 +225,7 @@ function storeEtaCheck(id,check){
  });
 }
 useEffect(()=>{
- if(!session||!selected||view!=='detail')return;
+ if(!session||rep||!selected||view!=='detail')return;
  let stale=false;
  db.functions.invoke('safecube-eta',{body:{action:'last_check',containerId:selected}})
   .then(({data,error})=>{
@@ -150,7 +235,7 @@ useEffect(()=>{
   })
   .catch(()=>{if(!stale)setEtaChecks(prev=>prev[selected]?.check?prev:{...prev,[selected]:{check:null,unavailable:true}})});
  return()=>{stale=true};
-},[session?.user?.id,selected,view]);
+},[session?.user?.id,selected,view,rep]);
 async function retryEta(container){
  if(etaRetryBusy)return;setEtaRetryBusy(true);setEtaRetryNotice({id:container.id,text:'Tracking ophalen...'});
  try{const {data,error}=await db.functions.invoke('safecube-eta',{body:{containerId:container.id,manual:true}});
@@ -397,22 +482,20 @@ const dashboardResults=searchTerm?active.filter(c=>{
 const dashboardPages=Math.max(1,Math.ceil(dashboardResults.length/16));
 const safeDashboardPage=Math.min(dashboardPage,dashboardPages-1);
 const supplierMatches=supplierOptions.filter(x=>(x.supplier_name+' '+x.supplier_code).toLocaleLowerCase('nl').includes(supplierQuery.trim().toLocaleLowerCase('nl'))).slice(0,40);
-if(!db)return <main><h1>Container Tracker</h1><p>Vul eerst VITE_SUPABASE_URL en VITE_SUPABASE_ANON_KEY in via je .env-bestand of GitHub-instellingen.</p></main>;
-if(!session)return <main className="login tracker-login">
-  <span className="tracker-brand-mark"><Ship size={25} aria-hidden="true"/></span>
-  <p className="tracker-eyebrow">Logistiek · Inkoop</p>
-  <h1>Container Tracker</h1>
-  <p>Log in met je goedgekeurde account.</p>
-  <form onSubmit={async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email,password});setError(error?.message||'')}}>
-   <label>E-mailadres<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-   <label>Wachtwoord<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-   <button>Inloggen</button>
-  </form>
-  {error&&<p className="error">{error}</p>}
- </main>;
-const navigation=[['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],['archived',Archive,'Archief'],['detail',ClipboardList,'Details']];
+const navigation=[...(rep?[['search',Search,'Artikel zoeken']]:[]),['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],['archived',Archive,'Archief'],...(!rep||current?[['detail',ClipboardList,'Details']]:[])];
+const mobileNav=['dashboard','containers','world-map'].map(key=>navigation.find(([id])=>id===key));
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
+const readonlyList=(rows,empty)=>rows.length?rows.map(c=><article key={c.id} className="tracker-rep-result"><div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatTrackerDate(c.eta):'Nog geen ETA'}</strong><p>{port(c)} · {c.container_number}</p></div><button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>openDetails(c.id)}>Details</button></article>):<p>{empty}</p>;
 return <main className="tracker-app-shell">
+ <header className="tracker-mobile-top"><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button><strong>Container Tracker</strong><span>{rep?'Vertegenwoordiger':'Inkoop'}</span></header>
+ <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
+  <div className="tracker-mobile-drawer-body">
+   <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
+   <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived'].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
+   <button type="button" className="secondary" onClick={()=>db.auth.signOut()}><LogOut size={18} aria-hidden="true"/>Uitloggen</button></nav>
+  </div>
+ </dialog>
+ <nav className="tracker-mobile-tabs" aria-label="Mobiele navigatie">{mobileNav.map(([id,Icon,label])=><button type="button" key={id} onClick={()=>changeView(id)} aria-current={(view===id||(view==='detail'&&origin===id))?'page':undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></button>)}</nav>
  <div className={'tracker-layout'+(sidebarCollapsed?' tracker-layout-collapsed':'')}>
   <aside className="tracker-sidebar">
    <div className="tracker-sidebar-top">
@@ -420,14 +503,23 @@ return <main className="tracker-app-shell">
     <div className="tracker-sidebar-brand">Container Tracker<small>Inkoop · Logistiek</small></div>
     <button type="button" className="tracker-sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} title={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-label={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-expanded={!sidebarCollapsed}>{sidebarCollapsed?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button>
    </div>
-   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" className={view===k?'active':'secondary'} onClick={()=>setView(k)} key={k} title={sidebarCollapsed?label:undefined} aria-current={view===k?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
+   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" className={view===k?'active':'secondary'} onClick={()=>changeView(k)} key={k} title={sidebarCollapsed?label:undefined} aria-current={view===k?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
   </aside>
   <div className="tracker-workspace">
    <header className="tracker-topbar"><span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span><button type="button" className="secondary tracker-signout" onClick={()=>db.auth.signOut()}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&<p role="status">Laden…</p>}
-    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={id=>{setSelected(id);setView('detail')}}/></React.Suspense>}
-    {view==='dashboard'&&<>
+    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails}/></React.Suspense>}
+    {rep&&view==='search'&&<RepresentativeSearch containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} onDetails={openDetails} formatDate={formatTrackerDate}/>}
+    {rep&&view==='dashboard'&&<section><div className="tracker-dashboard-heading"><h1>Containerdashboard</h1><button type="button" onClick={()=>changeView('search')}><Search size={16}/> Artikel zoeken</button></div>{readonlyList([...active].sort((a,b)=>(a.eta||'9999').localeCompare(b.eta||'9999')),'Geen actieve containers.')}</section>}
+    {rep&&view==='containers'&&<section><h1>Actieve containers</h1>{readonlyList(active,'Geen actieve containers.')}</section>}
+    {rep&&view==='archived'&&<section><h1>Archief</h1>{readonlyList(data.filter(c=>c.archived),'Het archief is nog leeg.')}</section>}
+    {rep&&view==='detail'&&(!current?<p>Kies eerst een container.</p>:<section>
+     <div className="tracker-dashboard-heading tracker-detail-heading"><h1>{current.container_number}</h1><button type="button" className="secondary" onClick={()=>changeView(origin)}>Terug{origin==='search'?' naar zoeken':''}</button></div>
+     <article><h3>Containerstatus</h3><dl className="tracker-detail-facts"><div><dt>Verwachte aankomst in de haven</dt><dd>{current.eta?formatTrackerDate(current.eta):'Nog geen ETA'}</dd></div><div><dt>Bestemmingshaven</dt><dd>{port(current)}</dd></div><div><dt>Geplande losdatum</dt><dd>{formatTrackerDate(current.unloading_date)}</dd></div></dl></article>
+     <h2>Artikelen</h2>{current.container_suppliers.flatMap(s=>s.article_lines).map(i=><article key={i.id} className="tracker-note-card"><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></article>)}
+    </section>)}
+    {!rep&&view==='dashboard'&&<>
      <section aria-labelledby="tracker-dashboard-title">
       <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1><button type="button" className="tracker-hero-action" onClick={()=>setView('containers')}><Plus size={19} aria-hidden="true"/>Nieuwe container</button></div>
       <div className="tracker-search">
@@ -440,10 +532,10 @@ return <main className="tracker-app-shell">
       {dashboardResults.length>16&&<div className="tracker-pagination"><button className="secondary" disabled={safeDashboardPage===0} onClick={()=>setDashboardPage(p=>Math.max(0,p-1))}><ChevronLeft size={16} aria-hidden="true"/>Vorige 16</button><span>Pagina {safeDashboardPage+1} van {dashboardPages}</span><button className="secondary" disabled={(safeDashboardPage+1)>=dashboardPages} onClick={()=>setDashboardPage(p=>p+1)}>Volgende 16<ChevronRight size={16} aria-hidden="true"/></button></div>}
      </section>
     </>}
-{view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Vul het containernummer en eventueel het BL-nummer in. Kies de rederij indien bekend. Open daarna Details om handmatig de ETA op te halen.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}>{[['container_number','Containernummer'],['bl_number','BL-nummer (optioneel)']].map(([k,l])=><label key={k}>{l}<input required={k==='container_number'} type={k==='eta'||k==='etd'?'date':'text'} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></label>)}<label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan...':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}</div></div></article>)}</>}
-{view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
-{view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
- <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>setView('containers')}>Terug</button></div>
+{!rep&&view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Vul het containernummer en eventueel het BL-nummer in. Kies de rederij indien bekend. Open daarna Details om handmatig de ETA op te halen.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}>{[['container_number','Containernummer'],['bl_number','BL-nummer (optioneel)']].map(([k,l])=><label key={k}>{l}<input required={k==='container_number'} type={k==='eta'||k==='etd'?'date':'text'} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/></label>)}<label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan...':'Container toevoegen'}</button></form><h2>Actieve containers</h2>{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details</button>{archiveButton(c,true)}</div></div></article>)}</>}
+{!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
+{!rep&&view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
+ <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>
   <dl className="tracker-detail-facts">
@@ -465,5 +557,5 @@ return <main className="tracker-app-shell">
   <dl className="tracker-detail-facts">{[['vessel','Laatst gemeld schip'],['pol','Vertrekhaven'],['pod','Bestemmingshaven'],['status','Trackingstatus']].map(([k,l])=><div key={k}><dt>{l}</dt><dd>{current.tracking_snapshot[k]||'—'}</dd></div>)}</dl>
  </section>}
  <div className="grid">{[['vessel','Bootnaam'],['bl_number','BL-nummer'],['eta','ETA'],['etd','ETD'],['actual_arrival','Werkelijke aankomst'],['unloading_date','Geplande losdatum']].map(([k,l])=><label key={k}>{l}<input type={['eta','etd','actual_arrival','unloading_date'].includes(k)?'date':'text'} defaultValue={current[k]||''} key={current.id+k+(['eta','vessel'].includes(k)?String(current[k]):'')} onBlur={e=>{const v=e.target.value||null;if(v!==current[k])act(update('containers',current.id,{[k]:v}))}}/></label>)}</div>{current.vessel?.trim()&&<p style={{marginTop:10,fontSize:13}}>Schip opzoeken: <VesselFinderLink name={current.vessel}/></p>}<div style={{marginTop:14,padding:12,background:'#f4f8fb',border:'1px solid #dbe5ec',borderRadius:8}}><label style={{display:'block',fontWeight:700,marginBottom:6}}>Rederij voor containertracking</label><p style={{fontSize:12,color:'#52697c',margin:'0 0 8px'}}>Kies de werkelijke rederij op de boeking of Bill of Lading. Deze keuze wordt meegestuurd naar Safecube.</p><select aria-label="Rederij kiezen" value={current.carrier_override||''} onChange={e=>act(update('containers',current.id,{carrier_override:e.target.value||null}))} style={{maxWidth:320}}><option value="">Automatisch voorstel{carrierHint(current.container_number)?' ('+CARRIERS[carrierHint(current.container_number)]+')':' (onbekend)'}</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select>{!current.archived&&<CarrierSuggestion number={current.container_number} list={sealines} loaded={sealinesLoaded} value={current.carrier_override} onUse={v=>act(update('containers',current.id,{carrier_override:v}))}/>}<div style={{marginTop:9,fontSize:13,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>{chosenCarrier(current)?<CarrierTracking container={current}/>:<span style={{color:'#52697c'}}>Geen rederij herkend. Kies er hierboven handmatig een.</span>}<CopyContainerNumber number={current.container_number}/><CopyVesselName name={current.vessel}/></div>{chosenCarrier(current)==='ONE'&&<p style={{fontSize:12,color:'#52697c',margin:'9px 0 0'}}>Bij ONE kies je Container No. en zoek je op containernummer.</p>}</div><p style={{fontSize:13,color:'#52697c'}}>Voor de dashboardvolgorde telt de geplande losdatum alleen mee als ‘Lossen ingepland’ is aangevinkt. Anders gebruiken we ETA.</p></div></details></article>
- <h3>Leveranciers en artikelen</h3><article className="tracker-transport"><details key={current.id}><summary>Leverancier toevoegen</summary><form style={{marginTop:12}} onSubmit={e=>{e.preventDefault();if(!supplier)return;act(insert('container_suppliers',{container_id:current.id,supplier_name:supplier}));setSupplier('');setSupplierQuery('')}}><label>Zoek leverancier<input placeholder="Typ enkele letters uit de naam of de leverancierscode" value={supplierQuery} onChange={e=>{setSupplierQuery(e.target.value);setSupplier('')}} /></label><label>Kies leverancier<select required value={supplier} onChange={e=>setSupplier(e.target.value)}><option value="">Selecteer een leverancier</option>{supplierMatches.map(x=><option key={x.supplier_code} value={x.supplier_name}>{x.supplier_name} ({x.supplier_code})</option>)}{supplier&&!supplierMatches.some(x=>x.supplier_name===supplier)&&<option value={supplier}>{supplier}</option>}</select></label><button disabled={!supplier}>Toevoegen</button></form></details></article>{current.container_suppliers.map(s=><article key={s.id}><div className="between"><h3>{s.supplier_name}</h3><button type="button" className="secondary" disabled={deletingSupplier!==null||editingArticle!==null||savingArticle||deletingArticle!==null} style={{color:'#b42318',borderColor:'#f2b8b5'}} onClick={()=>removeSupplier(s)}>{deletingSupplier===s.id?'Verwijderen...':'Verwijderen'}</button></div>{[['deposit_paid','Aanbetaald'],['fully_paid','Volledig betaald']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={s[k]} onChange={e=>act(update('container_suppliers',s.id,{[k]:e.target.checked}))}/>{l}</label>)}<div style={{overflowX:'auto'}}><table><thead><tr><th>Artikel</th><th>Order</th><th>Omschrijving</th><th>Aantal</th><th style={{minWidth:200}}>Acties (artikel)</th></tr></thead><tbody>{s.article_lines.map(i=>editingArticle===i.id&&articleEdit?<tr key={i.id}><td><input aria-label="Artikelnummer aanpassen" value={articleEdit.article_number} onChange={e=>setArticleEdit(v=>({...v,article_number:e.target.value}))} onBlur={e=>{if(e.target.value.trim()!==i.article_number)lookupEditedArticle(e.target.value)}} style={{minWidth:125}}/></td><td><input aria-label="Ordernummer aanpassen" value={articleEdit.order_number} onChange={e=>setArticleEdit(v=>({...v,order_number:e.target.value}))} style={{minWidth:115}}/></td><td><input aria-label="Omschrijving aanpassen" value={articleEdit.description} onChange={e=>setArticleEdit(v=>({...v,description:e.target.value}))} style={{minWidth:190}}/></td><td><input aria-label="Aantal aanpassen" type="number" min="0" required value={articleEdit.quantity} onChange={e=>setArticleEdit(v=>({...v,quantity:e.target.value}))} style={{minWidth:85}}/></td><td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={savingArticle} onClick={()=>saveArticleEdit(i)}>{savingArticle?'Opslaan...':'Opslaan'}</button><button type="button" className="secondary" disabled={savingArticle} onClick={()=>{setEditingArticle(null);setArticleEdit(null)}}>Annuleren</button></div></td></tr>:<tr key={i.id}><td>{i.article_number}</td><td>{i.order_number}</td><td>{i.description}</td><td>{Number(i.quantity).toLocaleString('nl-NL')}</td><td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" className="secondary" disabled={savingArticle||deletingArticle!==null||editingArticle!==null} onClick={()=>beginArticleEdit(i)}>Aanpassen</button><button type="button" className="secondary" style={{color:'#b42318',borderColor:'#f2b8b5'}} disabled={savingArticle||deletingArticle!==null} onClick={()=>removeArticle(i)}>{deletingArticle===i.id?'Verwijderen...':'Verwijderen'}</button></div></td></tr>)}</tbody></table></div><div style={{marginTop:12}}><button type="button" className="secondary" disabled={addingArticle||savingArticle||editingArticle!==null||deletingArticle!==null} onClick={()=>toggleSupplierArticleForm(s.id)}>{addingForSupplier===s.id?"Invoerveld sluiten":"+ Artikel toevoegen"}</button></div>{addingForSupplier===s.id&&<div style={{marginTop:16,padding:16,border:'1px solid #dbe5ec',borderRadius:10,background:'#f4f8fb'}}><h4 style={{margin:'0 0 12px'}}>Nieuw artikel voor {s.supplier_name}</h4><form className="grid" onSubmit={e=>addArticleToSupplier(e,s.id)}><label>Artikelnummer<input required value={line.article_number} onChange={e=>setLine(v=>({...v,article_number:e.target.value}))} placeholder="Typ artikelcode"/>{articleOptions.length>0&&<select size={Math.min(6,articleOptions.length+1)} value="" onChange={e=>{const a=articleOptions.find(x=>x.article_code===e.target.value);if(a){setLine(v=>({...v,article_number:a.article_code,description:a.description||''}));setArticleOptions([])}}}><option value="">Kies gevonden artikel...</option>{articleOptions.map(a=><option key={a.article_code} value={a.article_code}>{a.article_code} — {a.description}</option>)}</select>}</label><label>Ordernummer<input value={line.order_number} onChange={e=>setLine(v=>({...v,order_number:e.target.value}))}/></label><label>Omschrijving<input value={line.description} onChange={e=>setLine(v=>({...v,description:e.target.value}))} placeholder="Automatisch bij keuze artikel, ook aanpasbaar"/></label><label>Aantal<input required type="number" min="0" value={line.quantity} onChange={e=>setLine(v=>({...v,quantity:e.target.value}))}/></label><div style={{display:'flex',gap:8,alignItems:'end',flexWrap:'wrap'}}><button type="submit" disabled={addingArticle}>{addingArticle?'Opslaan...':'Artikel opslaan'}</button><button type="button" className="secondary" disabled={addingArticle} onClick={()=>toggleSupplierArticleForm(s.id)}>Annuleren</button></div></form></div>}</article>)}<ContainerDocuments key={current.id} containerId={current.id}/></>)}<footer>Container Tracker · Inkoop en logistiek</footer></div></div></div></main>}
+ <h3>Leveranciers en artikelen</h3><article className="tracker-transport"><details key={current.id}><summary>Leverancier toevoegen</summary><form style={{marginTop:12}} onSubmit={e=>{e.preventDefault();if(!supplier)return;act(insert('container_suppliers',{container_id:current.id,supplier_name:supplier}));setSupplier('');setSupplierQuery('')}}><label>Zoek leverancier<input placeholder="Typ enkele letters uit de naam of de leverancierscode" value={supplierQuery} onChange={e=>{setSupplierQuery(e.target.value);setSupplier('')}} /></label><label>Kies leverancier<select required value={supplier} onChange={e=>setSupplier(e.target.value)}><option value="">Selecteer een leverancier</option>{supplierMatches.map(x=><option key={x.supplier_code} value={x.supplier_name}>{x.supplier_name} ({x.supplier_code})</option>)}{supplier&&!supplierMatches.some(x=>x.supplier_name===supplier)&&<option value={supplier}>{supplier}</option>}</select></label><button disabled={!supplier}>Toevoegen</button></form></details></article>{current.container_suppliers.map(s=><article key={s.id}><div className="between"><h3>{s.supplier_name}</h3><button type="button" className="secondary" disabled={deletingSupplier!==null||editingArticle!==null||savingArticle||deletingArticle!==null} style={{color:'#b42318',borderColor:'#f2b8b5'}} onClick={()=>removeSupplier(s)}>{deletingSupplier===s.id?'Verwijderen...':'Verwijderen'}</button></div>{[['deposit_paid','Aanbetaald'],['fully_paid','Volledig betaald']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={s[k]} onChange={e=>act(update('container_suppliers',s.id,{[k]:e.target.checked}))}/>{l}</label>)}<div style={{overflowX:'auto'}}><table><thead><tr><th>Artikel</th><th>Order</th><th>Omschrijving</th><th>Aantal</th><th style={{minWidth:200}}>Acties (artikel)</th></tr></thead><tbody>{s.article_lines.map(i=>editingArticle===i.id&&articleEdit?<tr key={i.id}><td><input aria-label="Artikelnummer aanpassen" value={articleEdit.article_number} onChange={e=>setArticleEdit(v=>({...v,article_number:e.target.value}))} onBlur={e=>{if(e.target.value.trim()!==i.article_number)lookupEditedArticle(e.target.value)}} style={{minWidth:125}}/></td><td><input aria-label="Ordernummer aanpassen" value={articleEdit.order_number} onChange={e=>setArticleEdit(v=>({...v,order_number:e.target.value}))} style={{minWidth:115}}/></td><td><input aria-label="Omschrijving aanpassen" value={articleEdit.description} onChange={e=>setArticleEdit(v=>({...v,description:e.target.value}))} style={{minWidth:190}}/></td><td><input aria-label="Aantal aanpassen" type="number" min="0" required value={articleEdit.quantity} onChange={e=>setArticleEdit(v=>({...v,quantity:e.target.value}))} style={{minWidth:85}}/></td><td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={savingArticle} onClick={()=>saveArticleEdit(i)}>{savingArticle?'Opslaan...':'Opslaan'}</button><button type="button" className="secondary" disabled={savingArticle} onClick={()=>{setEditingArticle(null);setArticleEdit(null)}}>Annuleren</button></div></td></tr>:<tr key={i.id}><td>{i.article_number}</td><td>{i.order_number}</td><td>{i.description}</td><td>{Number(i.quantity).toLocaleString('nl-NL')}</td><td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" className="secondary" disabled={savingArticle||deletingArticle!==null||editingArticle!==null} onClick={()=>beginArticleEdit(i)}>Aanpassen</button><button type="button" className="secondary" style={{color:'#b42318',borderColor:'#f2b8b5'}} disabled={savingArticle||deletingArticle!==null} onClick={()=>removeArticle(i)}>{deletingArticle===i.id?'Verwijderen...':'Verwijderen'}</button></div></td></tr>)}</tbody></table></div>{s.article_lines.length>0&&<div className="tracker-buyer-notes">{s.article_lines.map(i=><UnloadingNote key={i.id} line={i} save={saveNote}/>)}</div>}<div style={{marginTop:12}}><button type="button" className="secondary" disabled={addingArticle||savingArticle||editingArticle!==null||deletingArticle!==null} onClick={()=>toggleSupplierArticleForm(s.id)}>{addingForSupplier===s.id?"Invoerveld sluiten":"+ Artikel toevoegen"}</button></div>{addingForSupplier===s.id&&<div style={{marginTop:16,padding:16,border:'1px solid #dbe5ec',borderRadius:10,background:'#f4f8fb'}}><h4 style={{margin:'0 0 12px'}}>Nieuw artikel voor {s.supplier_name}</h4><form className="grid" onSubmit={e=>addArticleToSupplier(e,s.id)}><label>Artikelnummer<input required value={line.article_number} onChange={e=>setLine(v=>({...v,article_number:e.target.value}))} placeholder="Typ artikelcode"/>{articleOptions.length>0&&<select size={Math.min(6,articleOptions.length+1)} value="" onChange={e=>{const a=articleOptions.find(x=>x.article_code===e.target.value);if(a){setLine(v=>({...v,article_number:a.article_code,description:a.description||''}));setArticleOptions([])}}}><option value="">Kies gevonden artikel...</option>{articleOptions.map(a=><option key={a.article_code} value={a.article_code}>{a.article_code} — {a.description}</option>)}</select>}</label><label>Ordernummer<input value={line.order_number} onChange={e=>setLine(v=>({...v,order_number:e.target.value}))}/></label><label>Omschrijving<input value={line.description} onChange={e=>setLine(v=>({...v,description:e.target.value}))} placeholder="Automatisch bij keuze artikel, ook aanpasbaar"/></label><label>Aantal<input required type="number" min="0" value={line.quantity} onChange={e=>setLine(v=>({...v,quantity:e.target.value}))}/></label><div style={{display:'flex',gap:8,alignItems:'end',flexWrap:'wrap'}}><button type="submit" disabled={addingArticle}>{addingArticle?'Opslaan...':'Artikel opslaan'}</button><button type="button" className="secondary" disabled={addingArticle} onClick={()=>toggleSupplierArticleForm(s.id)}>Annuleren</button></div></form></div>}</article>)}<ContainerDocuments key={current.id} containerId={current.id}/></>)}<footer>Container Tracker · Inkoop en logistiek</footer></div></div></div></main>}
 createRoot(document.getElementById('root')).render(<App/>);

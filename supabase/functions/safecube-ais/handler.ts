@@ -1,0 +1,48 @@
+import {BATCH_SIZE,collect} from "./positions.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin":"https://mikevanhoogstraten.github.io",
+  "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods":"POST, OPTIONS",
+  "Cache-Control":"no-store", Vary:"Origin",
+};
+const reply = (data: unknown,status=200) => Response.json(data,{headers:cors,status});
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type ClientFactory = typeof import("npm:@supabase/supabase-js@2.49.0").createClient;
+export function createAisHandler(createClient:ClientFactory, env:(key:string)=>string|undefined, providerFetch:typeof fetch=fetch){
+ return async (req:Request)=>{
+
+  if(req.method==="OPTIONS") return new Response(null,{status:204,headers:cors});
+  if(req.method!=="POST") return reply({message:"POST required"},405);
+  const token=req.headers.get("Authorization")?.replace(/^Bearer\s+/i,"");
+  if(!token) return reply({message:"Unauthorized"},401);
+  const db=createClient(env("SUPABASE_URL")!,env("SUPABASE_ANON_KEY")!,{
+    global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false}
+  });
+  const {data:{user},error:authError}=await db.auth.getUser(token);
+  if(authError||!user) return reply({message:"Unauthorized"},401);
+  const role=await db.rpc("get_tracker_role");
+  if(role.error||!["inkoop","vertegenwoordiger"].includes(role.data)) return reply({message:"Forbidden"},403);
+
+  let body; try{body=await req.json();}catch{return reply({message:"Invalid request"},400);}
+  const ids=body?.containerIds;
+  if(!Array.isArray(ids)||ids.length===0||ids.length>BATCH_SIZE||
+     ids.some(id=>typeof id!=="string"||!uuid.test(id))) return reply({message:"Invalid containers"},400);
+  // Only for approved representatives: resolve exact container IDs internally without
+  // exposing BLs in the public read model. Purchasing keeps its existing RLS path.
+  const serviceKey=env("SUPABASE_SERVICE_ROLE_KEY");
+  if(role.data==="vertegenwoordiger"&&!serviceKey) return reply({message:"Posities niet beschikbaar."},503);
+  const positionDb=role.data==="vertegenwoordiger"
+    ?createClient(env("SUPABASE_URL")!,serviceKey!,{auth:{persistSession:false}})
+    :db;
+  const result=await positionDb.from("containers").select("id,container_number,bl_number,tracking_snapshot")
+    .in("id",[...new Set<string>(ids)]).eq("archived",false).is("actual_arrival",null)
+    .eq("tracking_snapshot->>status","IN_TRANSIT");
+  if(result.error) return reply({message:"Containers niet beschikbaar."},503);
+  if(!result.data.length) return reply({items:[]});
+  const apiKey=env("SAFECUBE_API_KEY")?.trim();
+  if(!apiKey) return reply({message:"Safecube nog niet geconfigureerd."},503);
+  return reply({items:await collect(result.data,apiKey,providerFetch)});
+ };
+}
