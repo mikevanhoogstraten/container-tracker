@@ -545,7 +545,7 @@ return <main className="tracker-app-shell">
     <div className="tracker-sidebar-brand">Container Tracker<small>Inkoop · Logistiek</small></div>
     <button type="button" className="tracker-sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} title={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-label={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-expanded={!sidebarCollapsed}>{sidebarCollapsed?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button>
    </div>
-   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" className={view===k?'active':'secondary'} onClick={()=>changeView(k)} key={k} title={sidebarCollapsed?label:undefined} aria-current={view===k?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
+   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} title={sidebarCollapsed?label:undefined} aria-current={view===k?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
   </aside>
   <div className="tracker-workspace">
    <header className="tracker-topbar">{desktop

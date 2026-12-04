@@ -18,7 +18,7 @@
  border:0;
 }
 :root body :is(.tracker-app-shell,.tracker-login) button {border:0}
-:root body :is(.tracker-sidebar nav button.active,.tracker-desktop-tabs button[aria-current=page],.tracker-mobile-tabs button[aria-current=page]) {
+:root body :is(.tracker-desktop-tabs button[aria-current=page],.tracker-mobile-tabs button[aria-current=page]) {
  background:var(--tracker-flat-active);
  color:var(--mocha-lavender);
 }
@@ -80,3 +80,19 @@
 :root body .tracker-content :is(.error,button.tracker-delete-trigger) {border:0;background:var(--tracker-flat-danger);color:var(--mocha-red)}
 :root body .tracker-content button.tracker-delete-trigger:hover:not(:disabled) {background:#523749}
 :root body .tracker-article-lookup select {margin-top:6px}
+
+/* Desktop sidebar links keep their generous click area but have no button fill. */
+:root body .tracker-sidebar nav button,
+:root body .tracker-sidebar nav button:hover:not(:disabled),
+:root body .tracker-sidebar nav button:active {
+ border:0;
+ background:transparent;
+ box-shadow:none;
+}
+:root body .tracker-sidebar nav button:hover:not(:disabled) {
+ color:var(--mocha-mauve);
+}
+:root body .tracker-sidebar nav button[aria-current=page] {
+ color:var(--mocha-lavender);
+ font-weight:750;
+}
