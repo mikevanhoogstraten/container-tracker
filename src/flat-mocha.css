@@ -191,3 +191,68 @@
 @media (max-width: 359px) {
   .tracker-container-card { padding-inline: 12px; }
 }
+
+/* Container details: full-width articles instead of cramped table columns on phones. */
+@media (max-width: 760px) {
+  .tracker-mobile-article-list {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0;
+    min-width: 0;
+  }
+  .tracker-mobile-article {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    background: var(--tracker-flat-nested);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .tracker-mobile-article-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+  }
+  .tracker-mobile-article-top strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+  }
+  .tracker-mobile-article-top span {
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .tracker-mobile-article-description,
+  .tracker-mobile-article-order {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .tracker-mobile-article-order span {
+    margin-right: 4px;
+    color: var(--muted);
+    font-weight: 650;
+  }
+  .tracker-mobile-article-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tracker-mobile-article-actions button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 8px;
+  }
+  .tracker-mobile-article-edit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
