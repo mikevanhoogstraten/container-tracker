@@ -96,3 +96,8 @@
  color:var(--mocha-lavender);
  font-weight:750;
 }
+
+/* The main dashboard search is the deliberate exception to the borderless style. */
+:root body .tracker-flat-dashboard #dashboard-search {
+ border:1px solid var(--mocha-lavender);
+}
