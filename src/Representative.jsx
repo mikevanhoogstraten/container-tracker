@@ -1,8 +1,9 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight, Box, Search, X} from 'lucide-react';
+import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
+import {ArrowRight, Box, Pencil, Plus, Search, X} from 'lucide-react';
 import {articleMatches} from './article-search.js';
 export const port=c=>c.tracking_snapshot?.pod||'Haven onbekend';
-export function UnloadingNote({line,save}){
+export function UnloadingNote({line,save,onSaved,onCancel}){
+ const noteId=useId();
  const value=line.unloading_instructions||'';
  const [draft,setDraft]=useState(value),[status,setStatus]=useState(null),[busy,setBusy]=useState(false);
  const saved=useRef(value);
@@ -10,13 +11,39 @@ export function UnloadingNote({line,save}){
  const dirty=draft!==value;
  return <form className="tracker-unload-note" onSubmit={async e=>{
   e.preventDefault();if(!dirty||busy)return;setBusy(true);setStatus(null);
-  try{await save(line.id,draft);setStatus({text:'Opgeslagen.'})}
+  try{await save(line.id,draft);if(onSaved)onSaved();else setStatus({text:'Opgeslagen.'})}
   catch{setStatus({error:true,text:'Niet opgeslagen. Probeer het opnieuw.'})}finally{setBusy(false)}
  }}>
-  <label htmlFor={'unload-'+line.id}>Losinstructies <span className="tracker-note-id">· {line.article_number}</span></label>
-  <textarea id={'unload-'+line.id} rows={2} placeholder="Bijv. 10.000 stuks uitleveren, rest op voorraad" value={draft} disabled={busy} onChange={e=>{setDraft(e.target.value);setStatus(null)}}/>
-  <div className="tracker-unload-actions"><button type="submit" className="secondary" disabled={!dirty||busy}>{busy?'Opslaan…':'Losinstructies opslaan'}</button>{status&&<span role={status.error?'alert':'status'}>{status.text}</span>}</div>
+  <label htmlFor={noteId}>Losinstructies <span className="tracker-note-id">· {line.article_number}</span></label>
+  <textarea id={noteId} autoFocus={!!onCancel} rows={2} placeholder="Bijv. 10.000 stuks uitleveren, rest op voorraad" value={draft} disabled={busy} onChange={e=>{setDraft(e.target.value);setStatus(null)}}/>
+  <div className="tracker-unload-actions"><button type="submit" className="secondary" disabled={!dirty||busy}>{busy?'Opslaan…':'Losinstructies opslaan'}</button>{onCancel&&<button type="button" className="secondary" onClick={onCancel} disabled={busy}>Annuleren</button>}{status&&<span role={status.error?'alert':'status'}>{status.text}</span>}</div>
  </form>;
+}
+export function InlineUnloadingNote({line,save}){
+ const [editing,setEditing]=useState(false),[announce,setAnnounce]=useState('');
+ const trigger=useRef(null),restoreFocus=useRef(false);
+ const hasNote=Boolean(line.unloading_instructions?.trim());
+ useEffect(()=>{
+  if(!editing&&restoreFocus.current){restoreFocus.current=false;trigger.current?.focus()}
+ },[editing]);
+ function close(){
+  restoreFocus.current=true;
+  setEditing(false);
+ }
+ return <div className="tracker-inline-note">
+  {editing
+   ? <UnloadingNote line={line} save={save} onCancel={close} onSaved={()=>{setAnnounce('Losinstructies opgeslagen.');close()}}/>
+   : <div className="tracker-inline-note-content">
+      {hasNote&&<span className="tracker-inline-note-text">{line.unloading_instructions}</span>}
+      <button ref={trigger} type="button" className="secondary tracker-inline-note-button"
+        aria-label={`Losinstructies ${hasNote?'bewerken':'toevoegen'} voor ${line.article_number}`}
+        title={hasNote?'Losinstructies bewerken':undefined}
+        onClick={()=>{setAnnounce('');setEditing(true)}}>
+        {hasNote?<Pencil size={15} aria-hidden="true"/>:<><Plus size={15} aria-hidden="true"/>Toevoegen</>}
+      </button>
+     </div>}
+  {announce&&<span role="status" className="tracker-note-announcement">{announce}</span>}
+ </div>;
 }
 export function RepresentativeSearch({containers,query,setQuery,loading,onDetails,formatDate}){
  const matches=useMemo(()=>articleMatches(containers,query),[containers,query]);
