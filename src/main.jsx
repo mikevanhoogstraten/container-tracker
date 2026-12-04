@@ -492,7 +492,7 @@ function dashboardCard(c){
   </div>
   <div className="tracker-card-suppliers">
    <small>Leveranciers en artikelen</small>
-   <div className="tracker-article-scroll">
+   <div>
     {(c.container_suppliers||[]).length===0?<span className="tracker-supplier-empty">Geen leveranciers</span>:c.container_suppliers.map(s=><div key={s.id} className="tracker-supplier"><strong>{s.supplier_name}</strong>{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
    </div>
   </div>
