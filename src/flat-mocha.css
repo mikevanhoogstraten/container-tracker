@@ -256,3 +256,39 @@
     gap: 10px;
   }
 }
+
+.tracker-card-name { min-width: 0; }
+@media (max-width: 760px) {
+  .tracker-card-name { position: relative; }
+  .tracker-card-name-carrier {
+    position: absolute;
+    top: calc(100% + 1px);
+    left: 0;
+    right: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tracker-card-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+    font-size: clamp(10px, 3.55cqi, 12px);
+    padding-inline: 8px;
+  }
+  .tracker-card-meta > div {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px;
+    align-items: baseline;
+  }
+  .tracker-card-meta dd {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -478,7 +478,7 @@ function dashboardCard(c){
  const brand=identifyCarrier(c);
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
-   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><h3>{c.container_number}</h3></div>
+   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{!desktop&&brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
    <DashboardTrackingActions container={c} mobile={!desktop}/>
   </div>
   <div className="tracker-card-dates">
@@ -487,9 +487,9 @@ function dashboardCard(c){
   </div>
 
   <dl className="tracker-card-meta">
-   <div><dt>BL</dt><dd>{c.bl_number||'—'}</dd></div>
-   <div><dt>Schip</dt><dd>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
-   {brand&&<div className="tracker-card-carrier"><dt>Rederij</dt><dd>{brand.name}</dd></div>}
+   <div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>
+   <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
+   {desktop&&brand&&<div className="tracker-card-carrier"><dt>Rederij</dt><dd>{brand.name}</dd></div>}
   </dl>
   <div className="tracker-card-status">
    <StatusIndicator label="Vrijgegeven" checked={!!c.released}/>
@@ -612,7 +612,7 @@ return <main className="tracker-app-shell">
       {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
       <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1></div>
       <div className="tracker-search">
-       <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder="Zoek op container, B/L, boeking, schip, artikel of order" value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value);setDashboardPage(0)}}/></div>
+       <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?'Zoek op container, B/L, boeking, schip, artikel of order':'Zoek in containers'} value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value);setDashboardPage(0)}}/></div>
        {dashboardQuery&&<button type="button" className="secondary" onClick={()=>{setDashboardQuery('');setDashboardPage(0)}}><X size={15} aria-hidden="true"/>Wissen</button>}
       </div>
 
