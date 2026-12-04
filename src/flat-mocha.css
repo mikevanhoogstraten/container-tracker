@@ -1,0 +1,82 @@
+/* Separate surfaces with Mocha fills instead of decorative strokes.
+   Native control affordances and keyboard focus stay visible. */
+:root {
+ --tracker-flat-panel:#28293b;
+ --tracker-flat-nested:#222334;
+ --tracker-flat-active:#39364e;
+ --tracker-flat-warning:#423b35;
+ --tracker-flat-danger:#452e40;
+}
+:root body :is(.tracker-content article, .tracker-login, .tracker-content>form.grid, .tracker-delete-dialog) {
+ border:0;
+ background:var(--tracker-flat-panel);
+ box-shadow:none;
+}
+:root body .tracker-delete-dialog {box-shadow:0 12px 40px #11111b9c}
+:root body :is(.tracker-sidebar,.tracker-topbar,.tracker-mobile-top,nav.tracker-mobile-tabs,dialog.tracker-mobile-drawer[open]) {
+ background:var(--mocha-mantle);
+ border:0;
+}
+:root body :is(.tracker-app-shell,.tracker-login) button {border:0}
+:root body :is(.tracker-sidebar nav button.active,.tracker-desktop-tabs button[aria-current=page],.tracker-mobile-tabs button[aria-current=page]) {
+ background:var(--tracker-flat-active);
+ color:var(--mocha-lavender);
+}
+:root body :is(.tracker-content,.tracker-login) :is(input, select, textarea) {
+ border:0;
+ background:var(--mocha-crust);
+}
+:root body :is(.tracker-content,.tracker-login) input[type=checkbox] {
+ accent-color:var(--mocha-lavender);
+}
+:root body input[type=file]::file-selector-button {
+ border:0;
+ border-radius:6px;
+ background:var(--mocha-surface1);
+ color:var(--ink);
+ padding:6px 9px;
+ margin-inline-end:8px;
+}
+:root body .tracker-rep-input {
+ border:0;
+ background:var(--mocha-crust);
+}
+:root body .tracker-content .tracker-rep-input input {background:transparent}
+:root body .tracker-rep-input:focus-within {
+ outline:2px solid var(--mocha-lavender);
+ outline-offset:3px;
+}
+:root body :is(.tracker-app-shell,.tracker-login) :where(button,a,input,select,summary,textarea):focus-visible {
+ outline:2px solid var(--mocha-lavender);
+ outline-offset:3px;
+}
+:root body .tracker-content .tracker-rep-input input:focus-visible {outline:none!important}
+:root body :is(.tracker-card-dates,.tracker-detail-facts div,.tracker-card-suppliers,.tracker-voyage-fields,.tracker-create-voyage,.tracker-buyer-notes) {
+ border:0;
+ background:var(--tracker-flat-nested);
+ border-radius:8px;
+}
+:root body .tracker-card-suppliers {padding:7px 9px}
+:root body :is(.tracker-card-status,.tracker-article-number,.tracker-detail-archive,.tracker-footer) {border:0}
+:root body .tracker-card-status>span {
+ padding:3px 6px;
+ background:var(--mocha-surface0);
+ border-radius:16px;
+}
+:root body .tracker-card-status>span>span {background:transparent!important}
+:root body :is(.tracker-card-actions a,.tracker-card-actions button) {border:0; background:var(--mocha-surface0)}
+:root body .tracker-card-footer .tracker-details-button {background:var(--tracker-flat-active);color:var(--mocha-lavender)}
+:root body .tracker-content .tracker-empty {border:0;background:var(--tracker-flat-panel)}
+:root body .tracker-supplier-section {
+ margin-top:12px;
+ padding:12px;
+ background:var(--tracker-flat-nested);
+ border-radius:8px;
+}
+:root body .tracker-content :is(td,th) {border:0}
+:root body .tracker-content th {background:var(--tracker-flat-nested)}
+:root body .tracker-content tbody tr:nth-child(even) td {background:var(--tracker-flat-nested)}
+:root body .tracker-content .tracker-voyage-estimate {border:0;background:var(--tracker-flat-warning);color:var(--mocha-yellow)}
+:root body .tracker-content :is(.error,button.tracker-delete-trigger) {border:0;background:var(--tracker-flat-danger);color:var(--mocha-red)}
+:root body .tracker-content button.tracker-delete-trigger:hover:not(:disabled) {background:#523749}
+:root body .tracker-article-lookup select {margin-top:6px}

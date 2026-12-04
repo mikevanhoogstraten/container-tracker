@@ -47,3 +47,16 @@
 :root .tracker-ais-marker:focus-visible{outline-color:var(--mocha-lavender)}
 :root .tracker-map-meta i{background:var(--mocha-teal)}
 :root .tracker-map-meta-old i{background:var(--mocha-subtext0)}
+
+/* The map is loaded separately, so its controls use the same surface rules here. */
+:root body .tracker-map-page :is(.tracker-map-frame,.tracker-map-results ul,.tracker-map-results li+li,.tracker-map-empty,.leaflet-bar,.leaflet-bar a) {
+ border:0;
+}
+:root body .tracker-map-page :is(.tracker-map-results ul,.tracker-map-empty) {
+ background:var(--tracker-flat-panel)!important;
+}
+:root body .tracker-map-page .tracker-map-results li:nth-child(even) {background:var(--tracker-flat-nested)}
+:root body .tracker-map-page .tracker-map-results li.tracker-map-selected {background:var(--tracker-flat-active)}
+:root body .tracker-map-page .leaflet-bar a {background:var(--tracker-flat-panel)!important}
+:root body .tracker-map-page .leaflet-bar a:hover {background:var(--mocha-surface1)!important}
+:root body .tracker-map-page .tracker-ais-marker {border:0}
