@@ -1,0 +1,38 @@
+/* Approved desktop preview: layered Mocha surfaces without decorative outlines.
+   The mobile application and existing dashboard card fields stay as they are. */
+@media(min-width:761px){
+ :root .tracker-sidebar,
+ :root .tracker-topbar{background:var(--mocha-mantle);border:0}
+ :root .tracker-sidebar{gap:24px;padding-top:21px}
+ :root .tracker-sidebar nav button,
+ :root .tracker-sidebar-collapse{border:0}
+ :root .tracker-sidebar nav button.active,
+ :root .tracker-desktop-tabs button[aria-current=page]{background:#39364e;color:var(--mocha-lavender)}
+ :root .tracker-sidebar nav button:hover:not(:disabled),
+ :root .tracker-desktop-tabs button:hover:not(:disabled){background:var(--mocha-surface0);color:var(--ink)}
+ :root .tracker-desktop-tabs{display:flex;align-items:center;gap:6px;margin:0;min-width:0}
+ :root .tracker-desktop-tabs button{border:0;background:transparent;color:var(--mocha-subtext1);font-size:11px;font-weight:720;letter-spacing:.06em;text-transform:uppercase;padding:7px 10px;min-height:33px;border-radius:6px}
+ :root .tracker-signout.secondary{border:0}
+ :root .tracker-flat-dashboard{--dashboard-panel:#28293b}
+ :root .tracker-dashboard-path{color:var(--mocha-lavender);margin:0 0 7px}
+ :root .tracker-flat-dashboard .tracker-dashboard-heading{margin-bottom:13px}
+ :root .tracker-flat-dashboard .tracker-search{gap:9px;margin-bottom:15px}
+ :root .tracker-flat-dashboard .tracker-search input{background:var(--mocha-crust);border:0;min-height:43px}
+ :root .tracker-flat-dashboard .tracker-search button{border:0;min-height:43px}
+ :root .tracker-flat-dashboard .tracker-search .tracker-hero-action{border-radius:14px;background:var(--mocha-lavender);color:var(--mocha-crust);font-size:13px}
+ :root .tracker-flat-dashboard .tracker-search .tracker-hero-action:hover:not(:disabled){background:var(--mocha-mauve)}
+ :root .tracker-flat-dashboard .container-dashboard-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:13px}
+ :root .tracker-flat-dashboard :is(article.tracker-container-card,div.tracker-empty){background:var(--dashboard-panel);border:0;box-shadow:none;border-radius:8px}
+ :root .tracker-flat-dashboard .tracker-container-card{padding:14px;min-height:0}
+ :root .tracker-flat-dashboard :is(.tracker-card-dates,.tracker-card-suppliers){border:0;border-radius:7px;background:var(--mocha-base)}
+ :root .tracker-flat-dashboard .tracker-card-suppliers{padding:7px 9px}
+ :root .tracker-flat-dashboard .tracker-card-status{border:0;padding:4px 0}
+ :root .tracker-flat-dashboard .tracker-card-status>span{padding:3px 6px;background:var(--mocha-surface0);border-radius:16px}
+ :root .tracker-flat-dashboard .tracker-card-status>span>span{border:0!important;background:transparent!important;width:12px!important;height:13px!important}
+ :root .tracker-flat-dashboard .tracker-article-number{border:0}
+ :root .tracker-flat-dashboard :is(.tracker-card-actions a,.tracker-card-actions button,.tracker-card-footer button,.tracker-pagination button){border:0;background:var(--mocha-surface0)}
+ :root .tracker-flat-dashboard .tracker-card-footer .tracker-details-button{background:#39364e;color:var(--mocha-lavender)}
+ :root .tracker-flat-dashboard :is(.tracker-card-actions a,.tracker-card-actions button,.tracker-card-footer button,.tracker-pagination button):hover:not(:disabled){background:var(--mocha-surface1)}
+ :root .tracker-flat-dashboard .tracker-card-identity h3{line-height:1.15}
+ :root .tracker-footer{border:0}
+}

@@ -10,6 +10,7 @@ import {deleteActiveContainer} from './delete-container.js';
 import './theme.css';
 import {useDesktopLayout} from './desktop-layout.js';
 import './desktop-layout.css';
+import './desktop-mocha.css';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const db=url&&key?createClient(url,key):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
@@ -546,7 +547,9 @@ return <main className="tracker-app-shell">
    <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" className={view===k?'active':'secondary'} onClick={()=>changeView(k)} key={k} title={sidebarCollapsed?label:undefined} aria-current={view===k?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
   </aside>
   <div className="tracker-workspace">
-   <header className="tracker-topbar"><span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span><button type="button" className="secondary tracker-signout" onClick={()=>db.auth.signOut()}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
+   <header className="tracker-topbar">{desktop
+    ? <nav className="tracker-desktop-tabs" aria-label="Snelle navigatie">{mobileNav.map(([id,,label])=><button type="button" key={id} onClick={()=>changeView(id)} aria-current={view===id?'page':undefined}>{label}</button>)}</nav>
+    : <span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span>}<button type="button" className="secondary tracker-signout" onClick={()=>db.auth.signOut()}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&<p role="status">Laden…</p>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails}/></React.Suspense>}
@@ -562,11 +565,13 @@ return <main className="tracker-app-shell">
       : <><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></>}</article>)}
     </section>)}
     {!rep&&view==='dashboard'&&<>
-     <section aria-labelledby="tracker-dashboard-title">
-      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1><button type="button" className="tracker-hero-action" onClick={()=>setView('containers')}><Plus size={19} aria-hidden="true"/>Nieuwe container</button></div>
+     <section className="tracker-flat-dashboard" aria-labelledby="tracker-dashboard-title">
+      {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
+      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1>{!desktop&&<button type="button" className="tracker-hero-action" onClick={()=>setView('containers')}><Plus size={19} aria-hidden="true"/>Nieuwe container</button>}</div>
       <div className="tracker-search">
        <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder="Zoek op container, B/L, boeking, schip, artikel of order" value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value);setDashboardPage(0)}}/></div>
        {dashboardQuery&&<button type="button" className="secondary" onClick={()=>{setDashboardQuery('');setDashboardPage(0)}}><X size={15} aria-hidden="true"/>Wissen</button>}
+       {desktop&&<button type="button" className="tracker-hero-action" onClick={()=>setView('containers')}><Plus size={19} aria-hidden="true"/>Nieuwe container</button>}
       </div>
 
       {!loading&&dashboardResults.length===0&&<div className="tracker-empty"><Box size={28} aria-hidden="true"/><h3>{active.length===0?'Geen actieve containers':'Geen containers gevonden'}</h3><p>{active.length===0?'Nieuwe containers verschijnen hier.':'Probeer een ander deel van de naam of het nummer.'}</p></div>}
