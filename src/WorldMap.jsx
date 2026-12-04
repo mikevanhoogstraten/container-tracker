@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import { Globe2, LocateFixed, RefreshCw, Ship } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import { feature } from 'topojson-client';
 import { geoEquirectangular, geoStream } from 'd3-geo';
@@ -36,7 +37,7 @@ const isPosition=r=>r?.state==='position'&&Number.isFinite(r.lat)&&Math.abs(r.la
   Number.isFinite(r.lng)&&Math.abs(r.lng)<=180&&Number.isFinite(Date.parse(r.observedAt));
 const shipKey=(r,c,mmsiToImo)=>r.imo?'imo:'+r.imo:r.mmsi?(mmsiToImo.get(r.mmsi)||'mmsi:'+r.mmsi):'container:'+c.id;
 
-export default function WorldMap({db,containers,loading,onDetails}) {
+export default function WorldMap({db,containers,loading,onDetails,compact=false,mobileToolbar}) {
   const candidates=useMemo(()=>containers.filter(isEligible),[containers]);
   const ids=candidates.map(c=>c.id).sort().join(',');
   const [results,setResults]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
@@ -130,13 +131,15 @@ export default function WorldMap({db,containers,loading,onDetails}) {
     const marker=markerByKey.current.get(key),map=mapRef.current;
     if(marker&&map){map.setView(marker.getLatLng(),Math.max(map.getZoom(),4),{animate:false});marker.openPopup();}
   };
+  const refreshLabel=busy?'Posities ophalen…':'Posities vernieuwen';
+  const refreshButton=<button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!ids}
+    aria-label={refreshLabel} title={refreshLabel} onClick={()=>setRevision(n=>n+1)}>
+    <RefreshCw size={16} aria-hidden="true"/>{compact?(busy?'Ophalen…':'Posities'):refreshLabel}</button>;
   return <section className="tracker-map-page" aria-labelledby="world-title">
-    <div className="tracker-map-heading">
-      <div><p className="tracker-eyebrow"><Globe2 size={16} aria-hidden="true"/> Scheepvaart</p>
-        <h1 id="world-title">Wereldkaart</h1><p>Bekijk de laatst gemeten scheepspositie van je varende containers.</p></div>
-      <button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!ids}
-        onClick={()=>setRevision(n=>n+1)}><RefreshCw size={16} aria-hidden="true"/>{busy?'Posities ophalen…':'Posities vernieuwen'}</button>
-    </div>
+    {compact
+      ? <><h1 id="world-title" className="tracker-map-sr-title">Wereldkaart</h1>{mobileToolbar&&createPortal(refreshButton,mobileToolbar)}</>
+      : <div className="tracker-map-heading"><div><p className="tracker-eyebrow"><Globe2 size={16} aria-hidden="true"/> Scheepvaart</p>
+        <h1 id="world-title">Wereldkaart</h1><p>Bekijk de laatst gemeten scheepspositie van je varende containers.</p></div>{refreshButton}</div>}
     <div className="tracker-map-frame">
       <div className="tracker-map-canvas" ref={mapNode} role="region" aria-label="Wereldkaart met AIS-scheepsposities"/>
       <button type="button" className="secondary tracker-map-reset" onClick={reset}><LocateFixed size={15} aria-hidden="true"/> Hele wereld</button>

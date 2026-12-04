@@ -60,3 +60,23 @@
 :root body .tracker-map-page .leaflet-bar a {background:var(--tracker-flat-panel)!important}
 :root body .tracker-map-page .leaflet-bar a:hover {background:var(--mocha-surface1)!important}
 :root body .tracker-map-page .tracker-ais-marker {border:0}
+
+.tracker-map-sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .tracker-mobile-top-map strong { font-size: clamp(13px, 4vw, 16px); }
+  .tracker-mobile-top-map button.tracker-map-refresh {
+    display: inline-flex;
+    width: auto;
+    min-height: 44px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+}

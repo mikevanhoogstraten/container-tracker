@@ -171,6 +171,7 @@ const isRepPreview=previewEnabled&&(view===REP_START_PREVIEW||(view==='detail'&&
 const creationLocked=useRef(false);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
 const drawer=useRef(null);
+const [mapMobileToolbar,setMapMobileToolbar]=useState(null);
 function changeView(next){
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  drawer.current?.close();
@@ -568,7 +569,7 @@ const mobileNav=['dashboard','containers','world-map'].map(key=>navigation.find(
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
 const readonlyList=(rows,empty)=>rows.length?rows.map(c=><article key={c.id} className="tracker-rep-result"><div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatTrackerDate(c.eta):'Nog geen ETA'}</strong><p>{port(c)} · {c.container_number}</p></div><button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>openDetails(c.id)}>Details</button></article>):<p>{empty}</p>;
 return <main className="tracker-app-shell">
- <header className="tracker-mobile-top"><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button><strong>Container Tracker</strong><span>{rep?'Vertegenwoordiger':'Inkoop'}</span></header>
+ <header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</header>
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
   <div className="tracker-mobile-drawer-body">
    <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
@@ -592,7 +593,7 @@ return <main className="tracker-app-shell">
     : <span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span>}<button type="button" className="secondary tracker-signout" onClick={()=>db.auth.signOut()}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&<p role="status">Laden…</p>}
-    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails}/></React.Suspense>}
+    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
     {isRepPreview&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {((rep&&view==='search')||(isRepPreview&&view===REP_START_PREVIEW))&&<RepresentativeSearch containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} onDetails={openDetails} formatDate={formatTrackerDate}/>}
     {rep&&view==='dashboard'&&<section><div className="tracker-dashboard-heading"><h1>Containerdashboard</h1><button type="button" onClick={()=>changeView('search')}><Search size={16}/> Artikel zoeken</button></div>{readonlyList([...active].sort((a,b)=>(a.eta||'9999').localeCompare(b.eta||'9999')),'Geen actieve containers.')}</section>}
