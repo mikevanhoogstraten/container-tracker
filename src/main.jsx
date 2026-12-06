@@ -14,6 +14,7 @@ import './desktop-mocha.css';
 import './flat-mocha.css';
 import ArticleNumberField from './ArticleNumberField.jsx';
 import {createLoginSessionStorage} from './login-session.js';
+import {watchIphoneResume} from './iphone-resume.js';
 import './login-session.css';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const loginSession=url&&key?createLoginSessionStorage(url):null;
@@ -180,6 +181,7 @@ const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('container
 const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 const isRepPreview=previewEnabled&&(view===REP_START_PREVIEW||(view==='detail'&&origin===REP_START_PREVIEW));
 const creationLocked=useRef(false);
+const loadEpoch=useRef(0),foregroundLoads=useRef(0);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
 const drawer=useRef(null);
 const [mapMobileToolbar,setMapMobileToolbar]=useState(null);
@@ -195,6 +197,7 @@ function openDetails(id){
 async function saveNote(articleId,instructions){
  const result=await db.rpc('save_unloading_instructions',{article_line_id:articleId,instructions});
  if(result.error)throw result.error;
+ loadEpoch.current++;
  setData(data=>data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>a.id===articleId?{...a,unloading_instructions:instructions}:a)}))})));
 }
 useEffect(()=>{
@@ -207,8 +210,10 @@ useEffect(()=>{
  else if(view!=='world-map'&&location.hash==='#wereldkaart')history.replaceState(null,'',location.pathname+location.search);
 },[view]);
 useEffect(()=>{if(!session||rep){setSealines([]);setSealinesLoaded(false);return;}let cancelled=false;db.functions.invoke('safecube-eta',{body:{action:'sealines'}}).then(({data,error})=>{if(!cancelled&&!error&&Array.isArray(data?.sealines)){setSealines(data.sealines);setSealinesLoaded(true)}}).catch(()=>{});return()=>{cancelled=true}},[session?.user?.id,rep]);
-async function load(){
- setLoading(true);
+async function load({quiet=false,isCurrent=()=>true}={}){
+ const epoch=++loadEpoch.current;
+ const relevant=()=>epoch===loadEpoch.current&&(!quiet||(isCurrent()&&document.visibilityState==='visible'));
+ if(!quiet){foregroundLoads.current++;setLoading(true)}
  try{
   const result=[];
   let after=null;
@@ -216,6 +221,7 @@ async function load(){
   if(rep){
    for(;;){
     const {data,error}=await db.rpc('get_representative_containers',{after_id:after,page_size:size});
+    if(!relevant())return;
     if(error||!Array.isArray(data))throw error||new Error('Containers zijn niet beschikbaar.');
     result.push(...data);
     if(data.length<size)break;
@@ -228,14 +234,21 @@ async function load(){
    if(error)throw error;
    result.push(...data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>({...a,unloading_instructions:a.article_unloading_instructions?.instructions||''}))}))})));
   }
+  if(!relevant())return;
   const verified=await db.rpc('get_confirmed_eta_checks');
+  if(!relevant())return;
   setConfirmedEta(!verified.error&&Array.isArray(verified.data)
    ?Object.fromEntries(verified.data.map(entry=>[entry.container_id,entry])):{});
-  setData(result);setError('');
- }catch(e){setError(e.message||'Containers zijn niet beschikbaar.')}
- finally{setLoading(false)}
+  setData(result);if(!quiet)setError('');
+ }catch(e){if(!quiet&&relevant())setError(e.message||'Containers zijn niet beschikbaar.')}
+ finally{if(!quiet&&--foregroundLoads.current===0)setLoading(false)}
 }
 useEffect(()=>{load();if(!rep)loadCatalogs()},[session.user.id,rep]);
+useEffect(()=>{
+ let current=true;
+ const stop=watchIphoneResume(document,window,()=>{void load({quiet:true,isCurrent:()=>current});});
+ return()=>{current=false;stop();};
+},[session.user.id,rep]);
 async function loadCatalogs(){
   // Supabase hanteert doorgaans een maximum van 1000 rijen per verzoek.
   // Haal daarom alle leveranciers op in pagina's, zodat zoeken overal in de naam werkt.
@@ -532,6 +545,7 @@ function dashboardCard(c){
 function containerOverview(c, archived=false){return <article key={c.id} style={{marginBottom:16}}><div className="between" style={{gap:16,flexWrap:'wrap',alignItems:'flex-start'}}><div><h3 style={{margin:'0 0 12px'}}>{c.container_number}</h3>{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12}}><div><small>{trackingReferenceLabel}</small><div><strong>{c.bl_number||'Niet ingevuld'}</strong></div></div><div><small>Boot</small><div><strong>{c.vessel||'Niet ingevuld'}</strong><VesselFinderLink name={c.vessel}/></div></div><div><small>ETA</small><div><strong>{c.eta?new Date(c.eta+'T12:00:00').toLocaleDateString('nl-NL'):'Niet ingevuld'}</strong></div></div></div></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="secondary" onClick={()=>{setSelected(c.id);setView('detail')}}>Details openen</button>{archiveButton(c,!archived)}</div></div>{contents(c)}</article>}
 async function removeActiveContainer(container){
  const id=await deleteActiveContainer(db,container.id);
+ loadEpoch.current++;
  setData(rows=>rows.filter(r=>r.id!==id));
  setSelected(previous=>previous===id?null:previous);
  setDeletingContainer(null);
