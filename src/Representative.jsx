@@ -50,13 +50,10 @@ export function RepresentativeSearch({containers,query,setQuery,loading,onDetail
  const input=useRef(null);
  return <section className={'tracker-rep-search'+(query.trim()?' has-query':'')} aria-labelledby="rep-search-title">
   <div className="tracker-rep-search-inner">
-   <span className="tracker-brand-mark" aria-hidden="true"><Search size={25}/></span>
-   <p className="tracker-eyebrow">Vertegenwoordigers</p>
    <h1 id="rep-search-title">Wanneer komt je artikel aan?</h1>
    <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Zoek op artikelnummer" value={query} onChange={e=>setQuery(e.target.value)}/>
     {query&&<button type="button" className="secondary" aria-label="Zoekopdracht wissen" onClick={()=>{setQuery('');input.current?.focus()}}><X size={18}/></button>}
    </div>
-   {!query.trim()&&<p>Typ een artikelnummer om te zien in welke containers het zit.</p>}
   </div>
   {query.trim()&&<div className="tracker-rep-results">
    <p role="status">{loading?'Containers laden…':matches.length?matches.length+(matches.length===1?' container gevonden':' containers gevonden'):'Geen actieve containers met dit artikelnummer.'}</p>

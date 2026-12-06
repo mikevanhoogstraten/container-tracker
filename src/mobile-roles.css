@@ -4,7 +4,6 @@
 .tracker-rep-search-inner,.tracker-rep-results{width:min(100%,720px);margin-inline:auto}
 .tracker-rep-search-inner{text-align:center}
 .tracker-rep-search-inner h1{font-size:clamp(25px,4vw,36px);line-height:1.13}
-.tracker-rep-search-inner .tracker-eyebrow{margin-top:14px}
 .tracker-rep-input{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:2px solid #769eab;border-radius:16px;padding:0 12px;color:#24596a;margin:22px 0 6px;min-width:0;box-shadow:0 10px 24px #17354c0b}
 .tracker-rep-input:focus-within{outline:2px solid #087a99;outline-offset:3px}
 .tracker-rep-input input{border:0;outline:none!important;min-height:62px;font-size:clamp(17px,3vw,23px);font-weight:650;min-width:0;padding:12px 0}
@@ -43,7 +42,8 @@
  .tracker-mobile-drawer-body{padding:max(15px,env(safe-area-inset-top)) 14px}
  .tracker-mobile-drawer nav{margin:20px 0;display:grid;gap:8px}
  .tracker-mobile-drawer nav button{text-align:left;min-height:48px;display:flex;align-items:center;gap:8px}
- .tracker-rep-search{min-height:clamp(225px,50dvh,460px)}
+ .tracker-rep-search{min-height:clamp(225px,65dvh,580px)}
+ .tracker-rep-search-inner h1{font-size:clamp(19px,5.35vw,25px)}
  .tracker-rep-result{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:13px}
  .tracker-rep-articles{grid-column:1;grid-row:2}
  .tracker-rep-result button{grid-column:2;grid-row:1 / span 2;min-height:44px;padding:8px}
