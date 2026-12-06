@@ -51,3 +51,28 @@
 }
 @keyframes tracker-drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){dialog.tracker-mobile-drawer[open]{animation:none}}
+
+/* Center the field itself in the viewport. The heading must not move its midpoint. */
+.tracker-rep-search:not(.has-query) .tracker-rep-search-inner{
+ --rep-clearance:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));
+ position:fixed;
+ left:var(--rep-visible-x,50vw);
+ top:var(--rep-visible-y,50vh);
+ top:var(--rep-visible-y,50dvh);
+ width:min(720px,calc(var(--rep-visible-width,100vw) - 2 * var(--rep-clearance)));
+ margin:0;
+ transform:translate(-50%,-50%);
+}
+.tracker-rep-search:not(.has-query) .tracker-rep-search-inner h1{
+ position:absolute;
+ inset:auto 0 calc(100% + clamp(8px,2.4dvh,22px));
+ margin:0;
+}
+.tracker-rep-search:not(.has-query) .tracker-rep-input{margin:0}
+@media(min-width:761px){
+ .tracker-layout .tracker-rep-search:not(.has-query) .tracker-rep-search-inner{--rep-clearance:217px}
+ .tracker-layout.tracker-layout-collapsed .tracker-rep-search:not(.has-query) .tracker-rep-search-inner{--rep-clearance:88px}
+}
+@media(min-width:1051px){
+ .tracker-layout:not(.tracker-layout-collapsed) .tracker-rep-search:not(.has-query) .tracker-rep-search-inner{--rep-clearance:250px}
+}

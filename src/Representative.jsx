@@ -1,4 +1,4 @@
-import React,{useEffect,useId,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight, Box, Pencil, Plus, Search, X} from 'lucide-react';
 import {articleMatches} from './article-search.js';
 export const port=c=>c.tracking_snapshot?.pod||'Haven onbekend';
@@ -47,9 +47,29 @@ export function InlineUnloadingNote({line,save}){
 }
 export function RepresentativeSearch({containers,query,setQuery,loading,onDetails,formatDate,renderEtaStatus}){
  const matches=useMemo(()=>articleMatches(containers,query),[containers,query]);
- const input=useRef(null);
- return <section className={'tracker-rep-search'+(query.trim()?' has-query':'')} aria-labelledby="rep-search-title">
-  <div className="tracker-rep-search-inner">
+ const input=useRef(null),center=useRef(null);
+ const hasQuery=Boolean(query.trim());
+ useLayoutEffect(()=>{
+  if(hasQuery||!window.visualViewport||!center.current)return;
+  const viewport=window.visualViewport,element=center.current;
+  const update=()=>{
+   // Don't make the field chase the user while they pinch-zoom.
+   const normal=viewport.scale===1;
+   element.style.setProperty('--rep-visible-x',normal?viewport.offsetLeft+viewport.width/2+'px':'');
+   element.style.setProperty('--rep-visible-y',normal?viewport.offsetTop+viewport.height/2+'px':'');
+   element.style.setProperty('--rep-visible-width',normal?viewport.width+'px':'');
+  };
+  update();
+  viewport.addEventListener('resize',update);
+  viewport.addEventListener('scroll',update);
+  return ()=>{
+   viewport.removeEventListener('resize',update);
+   viewport.removeEventListener('scroll',update);
+   for(const name of ['--rep-visible-x','--rep-visible-y','--rep-visible-width'])element.style.removeProperty(name);
+  };
+ },[hasQuery]);
+ return <section className={'tracker-rep-search'+(hasQuery?' has-query':'')} aria-labelledby="rep-search-title">
+  <div ref={center} className="tracker-rep-search-inner">
    <h1 id="rep-search-title">Wanneer komt je artikel aan?</h1>
    <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Zoek op artikelnummer" value={query} onChange={e=>setQuery(e.target.value)}/>
     {query&&<button type="button" className="secondary" aria-label="Zoekopdracht wissen" onClick={()=>{setQuery('');input.current?.focus()}}><X size={18}/></button>}
