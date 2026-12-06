@@ -6,3 +6,11 @@ export function articleMatches(containers,query){
   return items.length?[{container,items}]:[];
  }).sort((a,b)=>(a.container.eta||'9999-12-31').localeCompare(b.container.eta||'9999-12-31')||a.container.container_number.localeCompare(b.container.container_number,'nl'));
 }
+
+const quantityFormat=new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2});
+export function formatSearchQuantity(quantity){
+ if(quantity==null||(typeof quantity!=='number'&&typeof quantity!=='string')||String(quantity).trim()==='')return 'Aantal onbekend';
+ const value=Number(quantity);
+ if(!Number.isFinite(value)||value<0)return 'Aantal onbekend';
+ return quantityFormat.format(value)+(value===1?' stuk':' stuks');
+}

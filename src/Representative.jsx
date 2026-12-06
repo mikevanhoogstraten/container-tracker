@@ -1,6 +1,6 @@
 import React,{useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight, Box, Pencil, Plus, Search, X} from 'lucide-react';
-import {articleMatches} from './article-search.js';
+import {articleMatches,formatSearchQuantity} from './article-search.js';
 export const port=c=>c.tracking_snapshot?.pod||'Haven onbekend';
 export function UnloadingNote({line,save,onSaved,onCancel}){
  const noteId=useId();
@@ -79,7 +79,7 @@ export function RepresentativeSearch({containers,query,setQuery,loading,onDetail
    <p role="status">{loading?'Containers laden…':matches.length?matches.length+(matches.length===1?' container gevonden':' containers gevonden'):'Geen actieve containers met dit artikelnummer.'}</p>
    {matches.map(({container:c,items})=><article key={c.id} className="tracker-rep-result">
     <div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatDate(c.eta):'Nog geen ETA'} {renderEtaStatus?.(c)}</strong><p>{port(c)} · {c.container_number}</p></div>
-    <div className="tracker-rep-articles">{items.map(a=><div key={a.id}><Box size={15} aria-hidden="true"/> <span><b>{a.article_number}</b>{a.description?' · '+a.description:''}</span></div>)}</div>
+    <div className="tracker-rep-articles">{items.map(a=><div key={a.id}><Box size={15} aria-hidden="true"/><div className="tracker-rep-article-info"><span><b>{a.article_number}</b>{a.description?' · '+a.description:''}</span><strong className="tracker-rep-article-qty">{formatSearchQuantity(a.quantity)}</strong></div></div>)}</div>
     <button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>onDetails(c.id)}><ArrowRight size={17} aria-hidden="true"/> Details</button>
    </article>)}
   </div>}

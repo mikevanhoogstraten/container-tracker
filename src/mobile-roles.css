@@ -76,3 +76,7 @@
 @media(min-width:1051px){
  .tracker-layout:not(.tracker-layout-collapsed) .tracker-rep-search:not(.has-query) .tracker-rep-search-inner{--rep-clearance:250px}
 }
+
+.tracker-rep-article-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
+.tracker-rep-article-info>span{min-width:0;overflow-wrap:anywhere}
+.tracker-rep-article-qty{color:var(--mocha-text,#163d59);font-variant-numeric:tabular-nums;white-space:nowrap}
