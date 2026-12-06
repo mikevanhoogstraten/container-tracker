@@ -6,7 +6,7 @@
 .tracker-map-refresh{white-space:nowrap;min-height:43px}
 .tracker-map-refresh:disabled{opacity:.65;cursor:default}
 .tracker-map-frame{position:relative;isolation:isolate;border:1px solid #c8d8e1;border-radius:16px;overflow:hidden}
-.tracker-map-canvas{height:clamp(320px,57vh,620px);background:#d0e7f2}
+.tracker-map-canvas{aspect-ratio:1.55;background:#d0e7f2}
 .tracker-map-reset{position:absolute;z-index:500;bottom:12px;right:12px;background:#fff!important;box-shadow:0 1px 5px #172d4027;color:#24485e!important}
 .tracker-ais-marker{display:grid;place-items:center;background:#087d91;color:white;border:2px solid white;border-radius:50%;box-shadow:0 2px 6px #16364955;cursor:pointer}
 .tracker-ais-marker-old{background:#626b7a}
@@ -29,7 +29,7 @@
 .tracker-map-container-list{display:flex;gap:6px;flex-wrap:wrap}
 .tracker-map-results li .tracker-map-container-list button,.tracker-map-missing button{padding:8px 10px;font-size:12px;min-height:37px}
 .tracker-map-missing p{margin:4px 0 0;font-size:13px}
-@media(max-width:600px){.tracker-map-heading{align-items:flex-start;flex-direction:column}.tracker-map-meta span:last-child{margin-left:0}.tracker-map-canvas{height:clamp(280px,41dvh,365px)}}
+@media(max-width:600px){.tracker-map-heading{align-items:flex-start;flex-direction:column}.tracker-map-meta span:last-child{margin-left:0}}
 
 :root .tracker-map-canvas{background:var(--mocha-mantle);--tracker-map-coast:var(--mocha-overlay0);--tracker-map-land:var(--mocha-surface1)}
 :root :is(.tracker-map-frame,.tracker-map-results ul,.tracker-map-results li+li,.tracker-map-empty){border-color:var(--line)}
@@ -80,3 +80,6 @@
     font-size: 12px;
   }
 }
+
+/* Keep controls clear of the northwestern Europe and Cape approaches. */
+.tracker-map-canvas .leaflet-bottom.leaflet-left { left: 30%; }

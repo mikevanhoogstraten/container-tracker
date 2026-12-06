@@ -19,7 +19,9 @@ geoStream(feature(world,world.objects.land),geoEquirectangular().scale(180/Math.
   point(x,y){ring.push([x,-y]);},
 }));
 const land={type:'MultiPolygon',coordinates:polygons};
-const bounds=L.latLngBounds([[-90,-180],[90,180]]);
+// Overview includes both the Suez and Cape of Good Hope approaches.
+const corridorBounds=L.latLngBounds([[-37,-12],[60,147]]);
+const worldBounds=L.latLngBounds([[-90,-180],[90,180]]);
 const day=24*60*60*1000;
 const clock=new Intl.DateTimeFormat('nl-NL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Amsterdam'});
 const shipSvg='<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v4M12 2v3M5 19l-2-5 9-4 9 4-2 5M6 12V6a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6M2 21c1.7 0 2.4-1 3.5-1s2 1 3.5 1 2.4-1 3.5-1 2 1 3.5 1 2.4-1 3.5-1 2 1 3 1"/></svg>';
@@ -43,7 +45,8 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
   const [results,setResults]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
   const [selected,setSelected]=useState(null),[checked,setChecked]=useState(0);
   const mapNode=useRef(null),mapRef=useRef(null),markers=useRef(null);
-  const markerByKey=useRef(new Map());
+  const markerByKey=useRef(new Map()), overview=useRef('corridor');
+  const [wholeWorld,setWholeWorld]=useState(false);
   useEffect(()=>{
     let cancelled=false;
     const controller=new AbortController();
@@ -90,19 +93,32 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
   },[candidates,results]);
   const unavailable=results?candidates.filter(c=>!isPosition(results[c.id])):[];
   const old=ship=>checked-Date.parse(ship.observedAt)>=day;
-  const reset=()=>{
+  const fitOverview=(map,view)=>{
+    map.fitBounds(view==='world'?worldBounds:corridorBounds,{animate:false,padding:[18,18]});
+    overview.current=view;
+  };
+  const toggleOverview=()=>{
     const map=mapRef.current;
-    if(map) map.fitBounds(bounds,{animate:false,padding:[8,8]});
+    if(!map)return;
+    const next=!wholeWorld;
+    fitOverview(map,next?'world':'corridor');
+    setWholeWorld(next);
   };
   useEffect(()=>{
     const map=L.map(mapNode.current,{crs:L.CRS.EPSG4326,maxBounds:[[-90,-220],[90,220]],maxBoundsViscosity:1,
-      minZoom:-1,maxZoom:8,zoomSnap:.1,zoomDelta:.8,scrollWheelZoom:false,attributionControl:false});
+      minZoom:-1,maxZoom:8,zoomControl:false,zoomSnap:.1,zoomDelta:.8,scrollWheelZoom:false,attributionControl:false});
     mapRef.current=map;
+    L.control.zoom({position:"topright"}).addTo(map);
     L.control.scale({imperial:false}).addTo(map);
     L.geoJSON(land,{interactive:false,style:{stroke:true,color:'var(--tracker-map-coast,#adbbc4)',weight:.8,fillColor:'var(--tracker-map-land,#dbe3e7)',fillOpacity:1}}).addTo(map);
     markers.current=L.layerGroup().addTo(map);
-    reset();
-    const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));
+    map.on('dragstart zoomstart',()=>{overview.current=null;});
+    fitOverview(map,'corridor');
+    const observer=new ResizeObserver(()=>{
+      const view=overview.current;
+      map.invalidateSize({pan:false});
+      if(view)fitOverview(map,view);
+    });
     observer.observe(mapNode.current);
     return()=>{observer.disconnect();map.remove();mapRef.current=null;};
   },[]);
@@ -129,7 +145,7 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
   const locate=key=>{
     setSelected(key);
     const marker=markerByKey.current.get(key),map=mapRef.current;
-    if(marker&&map){map.setView(marker.getLatLng(),Math.max(map.getZoom(),4),{animate:false});marker.openPopup();}
+    if(marker&&map){overview.current=null;map.setView(marker.getLatLng(),Math.max(map.getZoom(),4),{animate:false});marker.openPopup();}
   };
   const refreshLabel=busy?'Posities ophalen…':'Posities vernieuwen';
   const refreshButton=<button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!ids}
@@ -142,7 +158,10 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
         <h1 id="world-title">Wereldkaart</h1><p>Bekijk de laatst gemeten scheepspositie van je varende containers.</p></div>{refreshButton}</div>}
     <div className="tracker-map-frame">
       <div className="tracker-map-canvas" ref={mapNode} role="region" aria-label="Wereldkaart met AIS-scheepsposities"/>
-      <button type="button" className="secondary tracker-map-reset" onClick={reset}><LocateFixed size={15} aria-hidden="true"/> Hele wereld</button>
+      <button type="button" className="secondary tracker-map-reset" onClick={toggleOverview}>
+        {wholeWorld?<LocateFixed size={15} aria-hidden="true"/>:<Globe2 size={15} aria-hidden="true"/>}
+        {wholeWorld?'Europa–Azië':'Hele wereld'}
+      </button>
     </div>
     <div className="tracker-map-meta">
       <span><i/> AIS-meting van minder dan 24 uur oud</span><span className="tracker-map-meta-old"><i/> 24 uur of ouder</span>
