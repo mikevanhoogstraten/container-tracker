@@ -45,7 +45,7 @@ export function InlineUnloadingNote({line,save}){
   {announce&&<span role="status" className="tracker-note-announcement">{announce}</span>}
  </div>;
 }
-export function RepresentativeSearch({containers,query,setQuery,loading,onDetails,formatDate}){
+export function RepresentativeSearch({containers,query,setQuery,loading,onDetails,formatDate,renderEtaStatus}){
  const matches=useMemo(()=>articleMatches(containers,query),[containers,query]);
  const input=useRef(null);
  return <section className={'tracker-rep-search'+(query.trim()?' has-query':'')} aria-labelledby="rep-search-title">
@@ -58,7 +58,7 @@ export function RepresentativeSearch({containers,query,setQuery,loading,onDetail
   {query.trim()&&<div className="tracker-rep-results">
    <p role="status">{loading?'Containers laden…':matches.length?matches.length+(matches.length===1?' container gevonden':' containers gevonden'):'Geen actieve containers met dit artikelnummer.'}</p>
    {matches.map(({container:c,items})=><article key={c.id} className="tracker-rep-result">
-    <div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatDate(c.eta):'Nog geen ETA'}</strong><p>{port(c)} · {c.container_number}</p></div>
+    <div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatDate(c.eta):'Nog geen ETA'} {renderEtaStatus?.(c)}</strong><p>{port(c)} · {c.container_number}</p></div>
     <div className="tracker-rep-articles">{items.map(a=><div key={a.id}><Box size={15} aria-hidden="true"/> <span><b>{a.article_number}</b>{a.description?' · '+a.description:''}</span></div>)}</div>
     <button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>onDetails(c.id)}><ArrowRight size={17} aria-hidden="true"/> Details</button>
    </article>)}

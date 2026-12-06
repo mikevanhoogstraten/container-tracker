@@ -123,3 +123,5 @@ button.tracker-delete-confirm{background:#a62339;color:#fff}
 button.tracker-delete-confirm:hover{background:#871c2d}
 .tracker-delete-actions button{min-height:44px}
 .tracker-delete-actions button:disabled{opacity:.55}
+
+.tracker-eta-success-dot{display:inline-block;width:.55em;height:.55em;margin-inline-start:.35em;border-radius:50%;background:#a6e3a1;vertical-align:.12em}

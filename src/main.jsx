@@ -175,6 +175,7 @@ function App(){
 }
 
 function TrackerApp({session,rep}){const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+const [confirmedEta,setConfirmedEta]=useState({});
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
 const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 const isRepPreview=previewEnabled&&(view===REP_START_PREVIEW||(view==='detail'&&origin===REP_START_PREVIEW));
@@ -227,6 +228,9 @@ async function load(){
    if(error)throw error;
    result.push(...data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>({...a,unloading_instructions:a.article_unloading_instructions?.instructions||''}))}))})));
   }
+  const verified=await db.rpc('get_confirmed_eta_checks');
+  setConfirmedEta(!verified.error&&Array.isArray(verified.data)
+   ?Object.fromEntries(verified.data.map(entry=>[entry.container_id,entry])):{});
   setData(result);setError('');
  }catch(e){setError(e.message||'Containers zijn niet beschikbaar.')}
  finally{setLoading(false)}
@@ -482,6 +486,13 @@ function DashboardTrackingActions({container}){
   </div>;
 }
 function StatusIndicator({label,shortLabel,checked}){return <span title={label+': '+(checked?'Ja':'Nee')} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:checked?'var(--tracker-success,#176b4d)':'var(--tracker-inline-65758a,#65758a)',whiteSpace:'nowrap'}}><span className="tracker-status-symbol" aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:16,height:16,borderRadius:4,background:checked?'var(--tracker-success-bg,#e2f5eb)':'var(--tracker-raised-alt,#f6f8fb)',fontWeight:800,fontSize:12}}>{checked?'✓':'–'}</span><span className="tracker-status-label">{label}</span>{shortLabel&&<span className="tracker-status-short" aria-hidden="true">{shortLabel}</span>}</span>}
+function EtaSuccessDot({container}){
+ const check=confirmedEta[container.id];
+ const time=formatTrackerTime(check?.attempted_at);
+ if(!check||!time||!container.eta||container.eta!==check.eta||container.actual_arrival||container.archived)return null;
+ const label='ETA succesvol opgehaald op '+time;
+ return <span className="tracker-eta-success-dot" role="img" aria-label={label} title={label}/>;
+}
 function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
 function dashboardCard(c){
  const formatDate=value=>value?new Date(value+'T12:00:00').toLocaleDateString('nl-NL'):'—';
@@ -493,7 +504,7 @@ function dashboardCard(c){
    <DashboardTrackingActions container={c}/>
   </div>
   <div className="tracker-card-dates">
-   <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)}</strong></div>
+   <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)} <EtaSuccessDot container={c}/></strong></div>
    <div><small>Losdatum</small><strong>{formatDate(c.unloading_planned?c.unloading_date:null)}</strong></div>
   </div>
 
@@ -578,7 +589,7 @@ const repSearchPage=(rep&&view==='search')||(isRepPreview&&view===REP_START_PREV
 const quietMobileSearch=repSearchPage&&!desktop;
 const mobileNav=['dashboard','containers','world-map'].map(key=>navigation.find(([id])=>id===key));
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
-const readonlyList=(rows,empty)=>rows.length?rows.map(c=><article key={c.id} className="tracker-rep-result"><div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatTrackerDate(c.eta):'Nog geen ETA'}</strong><p>{port(c)} · {c.container_number}</p></div><button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>openDetails(c.id)}>Details</button></article>):<p>{empty}</p>;
+const readonlyList=(rows,empty)=>rows.length?rows.map(c=><article key={c.id} className="tracker-rep-result"><div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatTrackerDate(c.eta):'Nog geen ETA'} <EtaSuccessDot container={c}/></strong><p>{port(c)} · {c.container_number}</p></div><button type="button" className="secondary" aria-label={'Details '+c.container_number} onClick={()=>openDetails(c.id)}>Details</button></article>):<p>{empty}</p>;
 return <main className="tracker-app-shell">
  <header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button>{!quietMobileSearch&&<><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</>}</header>
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
@@ -607,7 +618,7 @@ return <main className="tracker-app-shell">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&!repSearchPage&&<p role="status">Laden…</p>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
-    {repSearchPage&&<RepresentativeSearch containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} onDetails={openDetails} formatDate={formatTrackerDate}/>}
+    {repSearchPage&&<RepresentativeSearch containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
     {rep&&view==='dashboard'&&<section><div className="tracker-dashboard-heading"><h1>Containerdashboard</h1><button type="button" onClick={()=>changeView('search')}><Search size={16}/> Artikel zoeken</button></div>{readonlyList([...active].sort((a,b)=>(a.eta||'9999').localeCompare(b.eta||'9999')),'Geen actieve containers.')}</section>}
     {rep&&view==='containers'&&<section><h1>Actieve containers</h1>{readonlyList(active,'Geen actieve containers.')}</section>}
     {rep&&view==='archived'&&<section><h1>Archief</h1>{readonlyList(data.filter(c=>c.archived),'Het archief is nog leeg.')}</section>}
