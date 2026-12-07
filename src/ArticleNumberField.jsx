@@ -1,8 +1,17 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 
-export default function ArticleNumberField({client,line,setLine,setError,desktop}){
+export default function ArticleNumberField({client,line,setLine,setError,desktop,resetVersion=0,disabled=false}){
  const input=useRef(null),active=useRef(null);
  const [request,setRequest]=useState(null),[options,setOptions]=useState([]);
+ const lastReset=useRef(resetVersion);
+ useLayoutEffect(()=>{
+  if(lastReset.current===resetVersion)return;
+  lastReset.current=resetVersion;
+  active.current=null;
+  setRequest(null);
+  setOptions([]);
+  input.current?.focus({preventScroll:true});
+ },[resetVersion]);
  function search(value){
   const next=value.trim()?{query:value.trim()}:null;
   active.current=next;
@@ -41,8 +50,8 @@ export default function ArticleNumberField({client,line,setLine,setError,desktop
   return()=>{cancelled=true;clearTimeout(timer)};
  },[client,request,setLine,setError]);
  return <div className="tracker-article-lookup">
-  <label>Artikelnummer<input ref={input} required value={line.article_number} onChange={event=>search(event.target.value)} placeholder="Typ artikelcode"/></label>
-  {options.length>0&&<select aria-label="Artikelsuggesties" size={Math.min(6,options.length+1)} value="" onChange={event=>choose(event.target.value)}>
+  <label>Artikelnummer<input ref={input} disabled={disabled} required value={line.article_number} onChange={event=>search(event.target.value)} placeholder="Typ artikelcode"/></label>
+  {options.length>0&&<select disabled={disabled} aria-label="Artikelsuggesties" size={Math.min(6,options.length+1)} value="" onChange={event=>choose(event.target.value)}>
    <option value="">Kies gevonden artikel...</option>
    {options.map(article=><option key={article.article_code} value={article.article_code}>{article.article_code} — {article.description}</option>)}
   </select>}
