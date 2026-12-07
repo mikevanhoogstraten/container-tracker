@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from "npm:@supabase/supabase-js@2.49.0";
 import {lookupEta,lookupLabel} from "./shipment-lookup.ts";
 import {lookupVoyageSchedule} from "./voyage-schedule.ts";
+import {pacedSafecubeFetch,safecubeSlot} from "../_shared/safecube-rate.ts";
 const origin="https://mikevanhoogstraten.github.io";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:cors});
@@ -29,15 +30,18 @@ export async function handleEta(req:Request,scheduled=false){
   if(approved.error||approved.data!==true)return reply({message:"Forbidden"},403);
  }
  let body:any;try{body=await req.json();}catch{return reply({message:"Invalid request"},400);}
+ const paced=(admin:any)=>pacedSafecubeFetch(safecubeSlot(p=>admin.rpc("safecube_request_slot",{p_cooldown:p})),{signal:req.signal});
  if(scheduled){
   if(body?.action==="probe")return Deno.env.get("SAFECUBE_API_KEY")?.trim()?reply({ready:true}):reply({ready:false},503);
   if(body?.action!=="scheduled_eta")return reply({message:"Invalid scheduled action"},400);
  }
  if(body?.action==="sealines"){
   const apiKey=Deno.env.get("SAFECUBE_API_KEY")?.trim();
-  if(!apiKey)return reply({message:"Safecube nog niet geconfigureerd."},503);
+  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!apiKey||!serviceKey)return reply({message:"Safecube nog niet geconfigureerd."},503);
   try{
-   const r=await fetch("https://api.sinay.ai/container-tracking/api/v2/sealines",{headers:{API_KEY:apiKey,accept:"application/json"},signal:AbortSignal.timeout(15000)});
+   const admin=createClient(url,serviceKey,{auth:{persistSession:false}});
+   const r=await paced(admin)("https://api.sinay.ai/container-tracking/api/v2/sealines",{headers:{API_KEY:apiKey,accept:"application/json"}});
    if(!r.ok)return reply({message:"Rederijlijst niet beschikbaar."},503);
    const payload=await r.json();
    if(!Array.isArray(payload?.sealines))return reply({message:"Rederijlijst niet beschikbaar."},503);
@@ -83,7 +87,7 @@ export async function handleEta(req:Request,scheduled=false){
   return {attempted_at:claimTime,outcome};
  };
  try{
-  const {tracking,reason,attempted,usableReference,mayLookUpReference}=await lookupEta({container:n,reference:c.bl_number,apiKey,sealine});
+  const {tracking,reason,attempted,usableReference,mayLookUpReference}=await lookupEta({container:n,reference:c.bl_number,apiKey,sealine},paced(admin));
   const suffix=attempted.includes("BK")?" Ook gezocht op B/L- en boekingsnummer."
    :attempted.includes("BL")?" Ook gezocht op B/L-nummer."
    :mayLookUpReference&&!usableReference?" Vul het B/L- of boekingsnummer van de rederij in om ook daarop te zoeken.":"";

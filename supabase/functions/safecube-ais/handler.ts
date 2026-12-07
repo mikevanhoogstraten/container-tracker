@@ -1,6 +1,8 @@
 import {BATCH_SIZE,collect} from "./positions.ts";
 import {resolveSharedPositions} from "./shared-cache.ts";
 
+import {pacedSafecubeFetch,safecubeSlot} from "../_shared/safecube-rate.ts";
+
 const cors = {
   "Access-Control-Allow-Origin":"https://mikevanhoogstraten.github.io",
   "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
@@ -33,7 +35,7 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
   // Only for approved representatives: resolve exact container IDs internally without
   // exposing BLs in the public read model. Purchasing keeps its existing RLS path.
   const serviceKey=env("SUPABASE_SERVICE_ROLE_KEY");
-  if(role.data==="vertegenwoordiger"&&!serviceKey) return reply({message:"Posities niet beschikbaar."},503);
+  if(!serviceKey) return reply({message:"Posities niet beschikbaar."},503);
   const admin=serviceKey?createClient(env("SUPABASE_URL")!,serviceKey,{auth:{persistSession:false}}):null;
   const positionDb=role.data==="vertegenwoordiger"?admin!:db;
   const result=await positionDb.from("containers").select("id,container_number,bl_number,tracking_snapshot,vessel,voyage_number,carrier_override,discharge_port_code")
@@ -44,7 +46,8 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
   const apiKey=env("SAFECUBE_API_KEY")?.trim();
   if(!apiKey) return reply({message:"Safecube nog niet geconfigureerd."},503);
   const started=Date.now();
-  const positions=await collect(result.data,apiKey,providerFetch);
+  const paced=pacedSafecubeFetch(safecubeSlot(p=>admin!.rpc("safecube_request_slot",{p_cooldown:p})),{request:providerFetch,signal:req.signal});
+  const positions=await collect(result.data,apiKey,paced);
   const items=admin?await resolveSharedPositions(result.data,positions,async(rows,checkedAt)=>{
     const stored=await admin.rpc("sync_latest_safecube_ais",{p_rows:rows,p_checked_at:checkedAt});
     if(stored.error||!Array.isArray(stored.data))return [];

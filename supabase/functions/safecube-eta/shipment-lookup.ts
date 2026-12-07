@@ -61,7 +61,7 @@ export async function lookupEta(input:{container:string; reference?:string|null;
   attempted.push(type);
   let result:LookupResult;
   try{
-   const response=await request(endpoint,{headers:{API_KEY:input.apiKey,accept:"application/json"},signal:AbortSignal.timeout(Math.min(25000,remaining))});
+   const response=await request(endpoint,{headers:{API_KEY:input.apiKey,accept:"application/json"}});
    if(!response.ok){
     if(response.status===404){result={tracking:null,reason:"not_found",retry:true};}
     else if(type==="BL"&&response.status===400){result={tracking:null,reason:"format_not_accepted",retry:true};}

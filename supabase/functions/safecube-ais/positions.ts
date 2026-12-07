@@ -57,7 +57,7 @@ export async function collect(candidates: Candidate[], apiKey: string, request: 
   try {
     for (let page = 0; sought.size && page < 8; page++) {
       const r = await request(API + "/consumption/current-period/shipments?page=" + page + "&size=100",
-        {headers, signal:AbortSignal.timeout(2500)});
+        {headers});
       if (!r.ok) throw new Error("Credits lookup failed");
       const data = await r.json();
       if (!Array.isArray(data?.consumedShipments)) throw new Error("Missing credits list");
@@ -81,7 +81,7 @@ export async function collect(candidates: Candidate[], apiKey: string, request: 
         const url = new URL(API + "/shipment");
         url.search = new URLSearchParams({shipmentNumber:item.number, shipmentType:item.type, route:"true", ais:"true"}).toString();
         if (/^[A-Z0-9]{4}$/.test(item.sealine)) url.searchParams.set("sealine",item.sealine);
-        const r = await request(url, {headers, signal:AbortSignal.timeout(8000)});
+        const r = await request(url, {headers});
         if (r.status === 404) return status("no_match");
         if (!r.ok) return status("request_failed");
         return { payload:await r.json() };

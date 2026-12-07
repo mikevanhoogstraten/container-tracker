@@ -72,7 +72,7 @@ test('actual AIS handler shares an already-billed provider result between author
   auth:{getUser:async()=>({data:{user:{id:'demo'}}})},
   rpc:async(name,params)=>{
    if(name==='get_tracker_role')return {data:role};
-   assert.equal(key,'admin');assert.equal(name,'sync_latest_safecube_ais');storage++;
+   assert.equal(key,'admin');if(name==='safecube_request_slot')return {data:0,error:null};assert.equal(name,'sync_latest_safecube_ais');storage++;
    return {data:await persist(params.p_rows)};
   },
   from:()=>{

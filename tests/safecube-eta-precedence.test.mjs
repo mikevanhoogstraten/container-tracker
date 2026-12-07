@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 
 const live=process.env.ETA_DEPLOY_FIXTURES?JSON.parse(await readFile(process.env.ETA_DEPLOY_FIXTURES,'utf8')):null;
 const handler=await readFile(new URL('../supabase/functions/safecube-eta/handler.ts',import.meta.url),'utf8');
-const cases=live?live.map(f=>[f.name,f.files.find(x=>x.name===(f.name==='scheduled-eta'?'handler.ts':'index.ts')).content,f.name==='scheduled-eta']):[['interactive',handler,false],['scheduled',handler,true]];
+const cases=live?live.filter(f=>f.name!=='safecube-ais').map(f=>[f.name,f.files.find(x=>x.name===(f.name==='scheduled-eta'?'handler.ts':'index.ts')).content,f.name==='scheduled-eta']):[['interactive',handler,false],['scheduled',handler,true]];
 const id='20000000-0000-4000-8000-000000000001';
 const date='2026-12-09';
 for(const [name,source,scheduled] of cases){
@@ -16,7 +16,7 @@ for(const [name,source,scheduled] of cases){
   const api=join(temp,'handler.ts');
   let respond;
   const code=source.replace(/^import .*;$/gm,'').replace(/\bDeno\.serve\(async\(req:Request\)=>\{/,'export async function handleEta(req:Request){').replace(/\n\}\);\s*$/,'\n}');
-  await writeFile(api,'const {Deno,createClient,lookupEta,lookupVoyageSchedule,lookupLabel}=globalThis.__fakeEta;\n'+code);
+  await writeFile(api,'const {Deno,createClient,lookupEta,lookupVoyageSchedule,lookupLabel,pacedSafecubeFetch,safecubeSlot}=globalThis.__fakeEta;\n'+code);
   let container,claimed,patch,filters,result,onLookup,request;
   function query(table){
    let action,values;
@@ -35,7 +35,7 @@ for(const [name,source,scheduled] of cases){
    createClient:()=>({from:query,rpc:async()=>({data:true}),auth:{getUser:async()=>({data:{user:{id}}})}}),
    lookupEta:async()=>{onLookup?.();return result;},
    lookupVoyageSchedule:async()=>({state:'not_configured'}),
-   lookupLabel:value=>value};
+   pacedSafecubeFetch:()=>fetch,safecubeSlot:()=>async()=>0,lookupLabel:value=>value};
   try{
    respond=(await import(pathToFileURL(api).href)).handleEta;
    async function run({eta,method='CT',manualDuringLookup=false,changeCarrier=false,arrivedDuringLookup=false}={}){
