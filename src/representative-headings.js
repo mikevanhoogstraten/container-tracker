@@ -12,7 +12,20 @@ export const representativeHeadings=Object.freeze([
  "Is er al iets bekend?",
  "No.No.No. Listen ,listen, listen.",
  "Leeft Liao nog?",
- "Kan jij zien wanneer deze container binnen komt?"
+ "Kan jij zien wanneer deze container binnen komt?",
+ "Ik ben bezig met een nieuw concept.",
+ "Liliana, listen to me.",
+ "Dat is tijdens mijn vakantie gedaan.",
+ "Kunnen we er een klap op geven?",
+ "Vertrouwen is goed, controleren is beter.",
+ "Kan de boot niet wat sneller varen?",
+ "Hoe snel kunnen ze leveren?",
+ "Het heeft haast.",
+ "Levertijd: Z.S.M.",
+ "Clichékosten N.V.T.",
+ "Zodra binnen, JW bellen.",
+ "Heb je de eenheden gecheckt?",
+ "Kwaliteit : ZNPBOARD"
 ]);
 const storageKey='tracker:representative-heading-index:v1';
 
@@ -20,9 +33,11 @@ export function nextRepresentativeHeading(storage, random=Math.random){
  let stored;
  try { stored=storage?.getItem(storageKey); } catch { /* Optional browser storage. */ }
  const last=typeof stored==='string'&&/^\d+$/.test(stored)?Number(stored):-1;
- const index=Number.isInteger(last)&&last>=0&&last<representativeHeadings.length
-  ?(last+1)%representativeHeadings.length
-  :Math.floor(random()*representativeHeadings.length);
+ const size=representativeHeadings.length;
+ const hasLast=Number.isInteger(last)&&last>=0&&last<size;
+ const draw=Math.floor(random()*(size-(hasLast?1:0)));
+ // Skip the previous entry without biasing the remaining choices.
+ const index=hasLast&&draw>=last?draw+1:draw;
  try { storage?.setItem(storageKey,String(index)); } catch { /* Still show a heading. */ }
  return representativeHeadings[index];
 }
