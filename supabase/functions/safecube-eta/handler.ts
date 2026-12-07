@@ -100,8 +100,8 @@ export async function handleEta(req:Request,scheduled=false){
     :previous?.last_eta_result;
   const patch:Record<string,unknown>={};
   if(tracking)patch.tracking_snapshot=!eta&&previousEta?{...tracking,last_eta_result:previousEta}:tracking;
-  // Respect manual values. A later update never overwrites a concurrent manual edit.
-  if(eta&&(!c.eta||c.eta===previousEta?.eta))patch.eta=eta;
+  // A validated Safecube ETA takes precedence over a manually entered ETA.
+  if(eta)patch.eta=eta;
   if(!c.vessel&&vessel)patch.vessel=vessel;
   if((eta||reason==="already_arrived")&&c.schedule_eta?.source==="Tracking One · vaarschema")patch.schedule_eta=null;
 
@@ -138,7 +138,7 @@ export async function handleEta(req:Request,scheduled=false){
   if(scheduled)q=q.is("actual_arrival",null);
   if(tracking?.lookup_type!=="CT"||foundSchedule)q=c.bl_number===null?q.is("bl_number",null):q.eq("bl_number",c.bl_number);
   q=c.carrier_override==null?q.is("carrier_override",null):q.eq("carrier_override",c.carrier_override);
-  if(patch.eta||foundSchedule)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
+  if(foundSchedule)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
   if(patch.vessel||foundSchedule)q=c.vessel===null?q.is("vessel",null):q.eq("vessel",c.vessel);
   if(foundSchedule){
    q=c.voyage_number==null?q.is("voyage_number",null):q.eq("voyage_number",c.voyage_number);
