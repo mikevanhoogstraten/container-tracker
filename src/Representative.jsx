@@ -1,3 +1,4 @@
+import {representativeHeading} from "./representative-headings.js";
 import React,{useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight, Box, Pencil, Plus, Search, X} from 'lucide-react';
 import {articleMatches,formatSearchQuantity} from './article-search.js';
@@ -70,7 +71,7 @@ export function RepresentativeSearch({containers,query,setQuery,loading,hasLoadE
  },[hasQuery]);
  return <section className={'tracker-rep-search'+(hasQuery?' has-query':'')} aria-labelledby="rep-search-title">
   <div ref={center} className="tracker-rep-search-inner">
-   <h1 id="rep-search-title">Wanneer komt je artikel aan?</h1>
+   <h1 id="rep-search-title">{representativeHeading()}</h1>
    <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Zoek op artikelnummer" value={query} onChange={e=>setQuery(e.target.value)}/>
     {query&&<button type="button" className="secondary" aria-label="Zoekopdracht wissen" onClick={()=>{setQuery('');input.current?.focus()}}><X size={18}/></button>}
    </div>
