@@ -1,4 +1,4 @@
-import {representativeHeading} from "./representative-headings.js";
+import {nextRepresentativeHeading,representativeQuoteStorage} from "./representative-headings.js";
 import React,{useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight, Box, Pencil, Plus, Search, X} from 'lucide-react';
 import {articleMatches,formatSearchQuantity} from './article-search.js';
@@ -46,20 +46,34 @@ export function InlineUnloadingNote({line,save}){
   {announce&&<span role="status" className="tracker-note-announcement">{announce}</span>}
  </div>;
 }
-function RepresentativeQuote(){
- const [quote,setQuote]=useState(()=>({text:representativeHeading(),animated:false}));
+function RepresentativeQuote({db}){
+ const [quote,setQuote]=useState(null);
  useEffect(()=>{
-  const timer=window.setInterval(()=>{
-   if(document.visibilityState!=='visible')return;
-   setQuote({text:representativeHeading(true),animated:true});
-  },10_000);
-  return ()=>window.clearInterval(timer);
- },[]);
- return <h1 id="rep-search-title" className="tracker-rep-quote">
-  <span key={quote.text} className={quote.animated?'tracker-rep-quote-enter':undefined}>{quote.text}</span>
+  let active=true,timer;
+  const previous={current:null};
+  db.from('representative_quotes').select('id,quote,author').order('id').then(({data,error})=>{
+   if(!active||error||!data?.length)return;
+   const storage=representativeQuoteStorage();
+   const show=animated=>{
+    const item=nextRepresentativeHeading(data,storage,Math.random,previous.current);
+    previous.current=item.id;
+    setQuote({item,animated});
+   };
+   show(false);
+   timer=window.setInterval(()=>{
+    if(document.visibilityState==='visible')show(true);
+   },10_000);
+  }).catch(()=>{});
+  return ()=>{active=false;window.clearInterval(timer)};
+ },[db]);
+ if(!quote)return null;
+ return <h1 className="tracker-rep-quote">
+  <span key={quote.item.id} className={quote.animated?'tracker-rep-quote-enter':undefined}>
+   {quote.item.quote}{' '}<span className="tracker-rep-quote-author">– {quote.item.author}</span>
+  </span>
  </h1>;
 }
-export function RepresentativeSearch({containers,query,setQuery,loading,hasLoadError,onDetails,formatDate,renderEtaStatus}){
+export function RepresentativeSearch({db,containers,query,setQuery,loading,hasLoadError,onDetails,formatDate,renderEtaStatus}){
  const matches=useMemo(()=>articleMatches(containers,query),[containers,query]);
  const input=useRef(null),center=useRef(null);
  const hasQuery=Boolean(query.trim());
@@ -82,9 +96,9 @@ export function RepresentativeSearch({containers,query,setQuery,loading,hasLoadE
    for(const name of ['--rep-visible-x','--rep-visible-y','--rep-visible-width'])element.style.removeProperty(name);
   };
  },[hasQuery]);
- return <section className={'tracker-rep-search'+(hasQuery?' has-query':'')} aria-labelledby="rep-search-title">
+ return <section className={'tracker-rep-search'+(hasQuery?' has-query':'')} aria-label="Artikelen zoeken">
   <div ref={center} className="tracker-rep-search-inner">
-   <RepresentativeQuote/>
+   <RepresentativeQuote db={db}/>
    <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Zoek op artikelnummer" value={query} onChange={e=>setQuery(e.target.value)}/>
     {query&&<button type="button" className="secondary" aria-label="Zoekopdracht wissen" onClick={()=>{setQuery('');input.current?.focus()}}><X size={18}/></button>}
    </div>

@@ -88,3 +88,5 @@
  to{opacity:1;transform:translateX(0)}
 }
 @media(prefers-reduced-motion:reduce){.tracker-rep-quote-enter{animation:none}}
+
+.tracker-rep-quote-author{font-size:.52em;font-weight:400;font-style:italic;white-space:nowrap;display:inline-block;max-width:100%}
