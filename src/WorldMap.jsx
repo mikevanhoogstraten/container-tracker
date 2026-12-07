@@ -7,6 +7,7 @@ import { geoEquirectangular, geoStream } from 'd3-geo';
 import world from 'world-atlas/land-110m.json';
 import 'leaflet/dist/leaflet.css';
 import './world-map.css';
+import {aisCacheKey,candidateSignature,isAisPosition as isPosition,mergeAisResults,readAisCache,writeAisCache} from './ais-cache.js';
 
 // Split coastlines at the date line before drawing planar Leaflet polygons.
 const polygons=[];
@@ -35,14 +36,15 @@ const reason={
   no_ais:'Safecube heeft geen AIS-positie voor deze zending.',
 };
 const isEligible=c=>!c.archived&&!c.actual_arrival&&c.tracking_snapshot?.status==='IN_TRANSIT';
-const isPosition=r=>r?.state==='position'&&Number.isFinite(r.lat)&&Math.abs(r.lat)<=90&&
-  Number.isFinite(r.lng)&&Math.abs(r.lng)<=180&&Number.isFinite(Date.parse(r.observedAt));
 const shipKey=(r,c,mmsiToImo)=>r.imo?'imo:'+r.imo:r.mmsi?(mmsiToImo.get(r.mmsi)||'mmsi:'+r.mmsi):'container:'+c.id;
 
-export default function WorldMap({db,containers,loading,onDetails,compact=false,mobileToolbar}) {
+export default function WorldMap({db,accountId,containers,loading,onDetails,compact=false,mobileToolbar}) {
   const candidates=useMemo(()=>containers.filter(isEligible),[containers]);
-  const ids=candidates.map(c=>c.id).sort().join(',');
-  const [results,setResults]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  const identity=JSON.stringify(candidates.map(c=>[c.id,candidateSignature(c)]).sort((a,b)=>a[0].localeCompare(b[0])));
+  const hasCandidates=candidates.length>0;
+  const cache=useRef({});
+  const [response,setResponse]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  const results=response?.identity===identity?response.positions:null;
   const [selected,setSelected]=useState(null),[checked,setChecked]=useState(0);
   const mapNode=useRef(null),mapRef=useRef(null),markers=useRef(null);
   const markerByKey=useRef(new Map()), overview=useRef('corridor');
@@ -50,9 +52,11 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
   useEffect(()=>{
     let cancelled=false;
     const controller=new AbortController();
-    const requested=ids?ids.split(','):[];
-    if(!requested.length){setResults({});setBusy(false);return;}
-    setBusy(true);setResults(null);setSelected(null);
+    const requested=JSON.parse(identity).map(([id])=>id);
+    const cacheKey=aisCacheKey(accountId);
+    let storage;try{storage=window.localStorage;}catch{}
+    if(!requested.length){setResponse(null);setBusy(false);return;}
+    setBusy(true);setResponse(null);setSelected(null);
     async function refresh(){
       const records={};
       for(let i=0;i<requested.length&&!cancelled;i+=15){
@@ -61,17 +65,26 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
           const {data,error}=await db.functions.invoke('safecube-ais',{
             body:{containerIds:chunk},signal:controller.signal
           });
+          if([401,403].includes(error?.context?.status)){
+            for(const id of chunk)records[id]={state:'access_denied'};
+            continue;
+          }
           if(error||!Array.isArray(data?.items)) throw new Error('AIS');
           for(const row of data.items) if(chunk.includes(row?.id)) records[row.id]=row;
         }catch{
           for(const id of chunk) records[id]={state:'request_failed'};
         }
       }
-      if(!cancelled){setResults(records);setChecked(Date.now());setBusy(false);}
+      if(!cancelled){
+        const now=Date.now();
+        const merged=mergeAisResults(candidates,records,{...cache.current,...readAisCache(storage,cacheKey)},now);
+        cache.current=merged.cache;writeAisCache(storage,cacheKey,merged.cache);
+        setResponse({identity,positions:merged.positions});setChecked(now);setBusy(false);
+      }
     }
     refresh();
     return()=>{cancelled=true;controller.abort();};
-  },[db,ids,revision]);
+  },[db,accountId,identity,revision]);
 
   const ships=useMemo(()=>{
     const groups=new Map(), mmsiToImo=new Map();
@@ -86,13 +99,15 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
       const item={...r,key,name:r.vessel||c.tracking_snapshot?.vessel||c.vessel||'Schip onbekend'};
       if(current){
         item.containers=[...current.containers,c];
-        groups.set(key,Date.parse(r.observedAt)>Date.parse(current.observedAt)?item:{...current,containers:item.containers});
+        const newer=Date.parse(r.observedAt)>Date.parse(current.observedAt);
+        const fresher=r.observedAt===current.observedAt&&current.cached&&!r.cached;
+        groups.set(key,newer||fresher?item:{...current,containers:item.containers});
       }else groups.set(key,{...item,containers:[c]});
     }
     return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'nl'));
   },[candidates,results]);
   const unavailable=results?candidates.filter(c=>!isPosition(results[c.id])):[];
-  const old=ship=>checked-Date.parse(ship.observedAt)>=day;
+  const old=ship=>ship.cached||checked-Date.parse(ship.observedAt)>=day;
   const fitOverview=(map,view)=>{
     map.fitBounds(view==='world'?worldBounds:corridorBounds,{animate:false,padding:[18,18]});
     overview.current=view;
@@ -136,6 +151,7 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
       const cargo=document.createElement('div');
       cargo.textContent=ship.containers.map(c=>c.container_number).join(', ');
       popup.append(label,time,cargo);
+      if(ship.cached){const note=document.createElement('div');note.textContent='Geen nieuwere positie beschikbaar';popup.append(note);}
       const marker=L.marker([ship.lat,ship.lng],{icon,title:ship.name}).addTo(markers.current);
       marker.getElement()?.setAttribute('aria-label','Schip: '+ship.name);
       marker.bindPopup(popup,{maxWidth:280}).on('click',()=>setSelected(ship.key));
@@ -148,7 +164,7 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
     if(marker&&map){overview.current=null;map.setView(marker.getLatLng(),Math.max(map.getZoom(),4),{animate:false});marker.openPopup();}
   };
   const refreshLabel=busy?'Posities ophalen…':'Posities vernieuwen';
-  const refreshButton=<button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!ids}
+  const refreshButton=<button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!hasCandidates}
     aria-label={refreshLabel} title={refreshLabel} onClick={()=>setRevision(n=>n+1)}>
     <RefreshCw size={16} aria-hidden="true"/>{compact?(busy?'Ophalen…':'Posities'):refreshLabel}</button>;
   return <section className="tracker-map-page" aria-labelledby="world-title">
@@ -164,20 +180,20 @@ export default function WorldMap({db,containers,loading,onDetails,compact=false,
       </button>
     </div>
     <div className="tracker-map-meta">
-      <span><i/> AIS-meting van minder dan 24 uur oud</span><span className="tracker-map-meta-old"><i/> 24 uur of ouder</span>
+      <span><i/> AIS-meting van minder dan 24 uur oud</span><span className="tracker-map-meta-old"><i/> 24 uur of ouder, of laatst bewaarde positie</span>
       <span>Posities: Safecube AIS · Kaart: Natural Earth · Tijd: Nederland</span>
     </div>
     <div aria-live="polite">
       {busy&&<p role="status">AIS-posities ophalen bij Safecube…</p>}
-      {!busy&&!loading&&!ids&&<p className="tracker-map-empty">Geen containers met de trackingstatus ‘Onderweg’. Haal bij Details eerst de ETA en trackingstatus op.</p>}
-      {!busy&&!!ids&&results&&!ships.length&&<p className="tracker-map-empty">Er zijn op dit moment geen bevestigde scheepsposities beschikbaar.</p>}
+      {!busy&&!loading&&!hasCandidates&&<p className="tracker-map-empty">Geen containers met de trackingstatus ‘Onderweg’. Haal bij Details eerst de ETA en trackingstatus op.</p>}
+      {!busy&&hasCandidates&&results&&!ships.length&&<p className="tracker-map-empty">Er zijn op dit moment geen bevestigde scheepsposities beschikbaar.</p>}
     </div>
     {!!ships.length&&<div className="tracker-map-results">
       <h2>Schepen op de kaart</h2>
       <ul>{ships.map(ship=><li key={ship.key} className={selected===ship.key?'tracker-map-selected':''}>
         <button type="button" className="tracker-map-ship secondary" aria-label={ship.name+' tonen op kaart'} onClick={()=>locate(ship.key)}>
           <span className={old(ship)?'tracker-map-ship-old':''}><Ship size={19} aria-hidden="true"/></span>
-          <div><strong>{ship.name}</strong><small>Laatste AIS-meting: {clock.format(new Date(ship.observedAt))}{old(ship)?' · Verouderd':''}</small></div>
+          <div><strong>{ship.name}</strong><small>Laatste AIS-meting: {clock.format(new Date(ship.observedAt))}{ship.cached?' · Geen nieuwere positie beschikbaar':old(ship)?' · Verouderd':''}</small></div>
         </button>
         <div className="tracker-map-container-list">{ship.containers.map(c=><button type="button" className="secondary" key={c.id}
           aria-label={'Details '+c.container_number} onClick={()=>onDetails(c.id)}>{c.container_number}</button>)}</div>
