@@ -2,12 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {nextRepresentativeHeading,representativeHeading,representativeHeadings} from '../src/representative-headings.js';
 
-test('all 27 headings are unique and each refresh can draw any item except the previous one',()=>{
+test('all 38 headings are unique and each refresh can draw any item except the previous one',()=>{
  const values=new Map();
  let previous;
  const storage={getItem:()=>previous,setItem:(key,value)=>values.set(key,value)};
  const n=representativeHeadings.length;
- assert.equal(n,27);
+ assert.equal(n,38);
  assert.equal(new Set(representativeHeadings).size,n);
  for(let last=0;last<n;last++){
   previous=String(last);

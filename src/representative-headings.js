@@ -25,7 +25,18 @@ export const representativeHeadings=Object.freeze([
  "Clichékosten N.V.T.",
  "Zodra binnen, JW bellen.",
  "Heb je de eenheden gecheckt?",
- "Kwaliteit : ZNPBOARD"
+ "Kwaliteit : ZNPBOARD",
+ "Zijn ze open in India, of hebben ze weer een feestdag?",
+ "We moeten beter sourcen.",
+ "oohhh, eeeenig.",
+ "Nee, nee, nee. Dat kan niet.",
+ "Dat kan niet, klant zegt dat containerprijzen dalen.",
+ "Dit keer niet afraffelen hé.",
+ "Weltrusten....",
+ "Hoe heet ze....",
+ "Jongens, de reutel.",
+ "Onthoud, hij ziet alles.",
+ "Wie niet steelt of erft, moeten werken tot íe sterft."
 ]);
 const storageKey='tracker:representative-heading-index:v1';
 
