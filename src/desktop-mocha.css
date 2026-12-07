@@ -3,7 +3,14 @@
 @media(min-width:761px){
  :root .tracker-sidebar,
  :root .tracker-topbar{background:var(--mocha-mantle);border:0}
- :root .tracker-sidebar{gap:24px;padding-top:21px}
+ /* Keep the rail in its grid column while the workspace uses normal page scrolling. */
+ :root .tracker-sidebar{
+  gap:24px;padding-top:21px;
+  position:sticky;top:0;align-self:start;
+  height:100vh;height:100dvh;
+  overflow-y:auto;overscroll-behavior-y:contain;
+ }
+ :root .tracker-sidebar-top,:root .tracker-sidebar nav{flex-shrink:0}
  :root .tracker-sidebar nav button,
  :root .tracker-sidebar-collapse{border:0}
  :root .tracker-sidebar nav button.active,
