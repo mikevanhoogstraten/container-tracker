@@ -529,9 +529,10 @@ function dashboardCard(c){
    <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
   </dl>
   <div className="tracker-card-status">
-   <StatusIndicator label="Vrijgegeven" checked={!!c.released}/>
+   <StatusIndicator label="Vrijgegeven" shortLabel="Vrij" checked={!!c.released}/>
    <StatusIndicator label="Documenten EMQ" shortLabel="EMQ" checked={!!c.documents_emq}/>
-   <StatusIndicator label="Lossen ingepland" checked={!!c.unloading_planned}/>
+   <StatusIndicator label="Lossen ingepland" shortLabel="Lossen" checked={!!c.unloading_planned}/>
+   <StatusIndicator label="Controle kostprijs" shortLabel="Kostprijs" checked={!!c.cost_price_checked}/>
   </div>
   <div className="tracker-card-suppliers">
    <small>Leveranciers en artikelen</small>
@@ -685,7 +686,7 @@ return <main className="tracker-app-shell">
   {voyageEstimate&&<div className="tracker-voyage-estimate"><strong>Indicatieve scheeps-ETA: {formatTrackerDate(voyageEstimate.eta)}</strong><p>{voyageEstimate.port} · voyage {voyageEstimate.voyage} · {voyageEstimate.source}. Geen bevestigde container-ETA.</p>{voyageEstimate.match_type==='direction_change'&&<p><b>Ander voyage bij de loshaven:</b> ingevoerd {voyageEstimate.input_voyage}, vaarschema {voyageEstimate.voyage}. Controleer dit bij de expediteur.</p>}<small>Gecontroleerd: {formatTrackerTime(voyageEstimate.checked_at)}{Date.now()-Date.parse(voyageEstimate.checked_at)>=86400000?' · Opnieuw controleren':''}</small></div>}
   {etaRetryNotice?.id===current.id&&<p role="status">{etaRetryNotice.text}</p>}
   <div className="tracker-detail-checks">
-   {[['released','Vrijgegeven'],['documents_emq','Documenten bij EMQ'],['unloading_planned','Lossen ingepland']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={!!current[k]} onChange={e=>act(update('containers',current.id,{[k]:e.target.checked}))}/>{l}</label>)}
+   {[['released','Vrijgegeven'],['documents_emq','Documenten bij EMQ'],['unloading_planned','Lossen ingepland'],['cost_price_checked','Controle kostprijs']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={!!current[k]} onChange={e=>act(update('containers',current.id,{[k]:e.target.checked}))}/>{l}</label>)}
   </div>
   <div className="tracker-detail-archive">{current.archived&&<span>Gearchiveerd</span>}{archiveButton(current,!current.archived)}</div>
  </article>

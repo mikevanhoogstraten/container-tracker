@@ -175,7 +175,7 @@
   width: 12px !important;
   flex: none;
 }
-@container (max-width: 320px) {
+@container (max-width: 455px) {
   .tracker-status-label:has(+ .tracker-status-short) {
     position: absolute;
     width: 1px;
