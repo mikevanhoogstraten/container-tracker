@@ -47,3 +47,13 @@ test('local storage is scoped by account, tolerates corruption, and supports rem
  writeAisCache(storage,a,{});
  assert.equal(m.has(a),false);
 });
+
+test('auto AIS refresh is decided by device, not window width',async()=>{
+ const {autoRefreshAis}=await import('../src/ais-cache.js');
+ assert.equal(autoRefreshAis({platform:'Win32',userAgent:'Mozilla Windows Chrome',maxTouchPoints:8,userAgentData:{mobile:false}}),false);
+ assert.equal(autoRefreshAis({platform:'MacIntel',userAgent:'Mozilla Macintosh',maxTouchPoints:0}),false);
+ assert.equal(autoRefreshAis({platform:'MacIntel',userAgent:'Mozilla Macintosh',maxTouchPoints:5}),true);
+ assert.equal(autoRefreshAis({platform:'iPhone',userAgent:'Mozilla iPhone',maxTouchPoints:5}),true);
+ assert.equal(autoRefreshAis({userAgentData:{mobile:true}}),true);
+ assert.equal(autoRefreshAis({userAgent:'Linux Android Tablet'}),true);
+});

@@ -29,6 +29,8 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
   if(role.error||!["inkoop","vertegenwoordiger"].includes(role.data)) return reply({message:"Forbidden"},403);
 
   let body; try{body=await req.json();}catch{return reply({message:"Invalid request"},400);}
+  const action=body?.action??"refresh"; // Old mobile clients still refresh on open.
+  if(action!=="refresh"&&action!=="cached_positions")return reply({message:"Invalid action"},400);
   const ids=body?.containerIds;
   if(!Array.isArray(ids)||ids.length===0||ids.length>BATCH_SIZE||
      ids.some(id=>typeof id!=="string"||!uuid.test(id))) return reply({message:"Invalid containers"},400);
@@ -43,16 +45,23 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
     .eq("tracking_snapshot->>status","IN_TRANSIT");
   if(result.error) return reply({message:"Containers niet beschikbaar."},503);
   if(!result.data.length) return reply({items:[]});
-  const apiKey=env("SAFECUBE_API_KEY")?.trim();
-  if(!apiKey) return reply({message:"Safecube nog niet geconfigureerd."},503);
   const started=Date.now();
-  const paced=pacedSafecubeFetch(safecubeSlot(p=>admin!.rpc("safecube_request_slot",{p_cooldown:p})),{request:providerFetch,signal:req.signal});
-  const positions=await collect(result.data,apiKey,paced);
-  const items=admin?await resolveSharedPositions(result.data,positions,async(rows,checkedAt)=>{
-    const stored=await admin.rpc("sync_latest_safecube_ais",{p_rows:rows,p_checked_at:checkedAt});
+  const resolve=(positions:Parameters<typeof resolveSharedPositions>[1])=>resolveSharedPositions(result.data,positions,async(rows,checkedAt)=>{
+    const stored=await admin!.rpc("sync_latest_safecube_ais",{p_rows:rows,p_checked_at:checkedAt});
     if(stored.error||!Array.isArray(stored.data))return [];
     return stored.data;
-  },started):positions;
+  },started);
+  // Only uses existing cached rows (the cache resolver emits action "read"); no key,
+  // Safecube requests or budget slots are consulted on opening a desktop map.
+  if(action==="cached_positions"){
+    const rows=result.data.map(c=>({id:c.id,state:"cache_miss"}));
+    return reply({items:await resolve(rows)});
+  }
+  const apiKey=env("SAFECUBE_API_KEY")?.trim();
+  if(!apiKey) return reply({message:"Safecube nog niet geconfigureerd."},503);
+  const paced=pacedSafecubeFetch(safecubeSlot(p=>admin!.rpc("safecube_request_slot",{p_cooldown:p})),{request:providerFetch,signal:req.signal});
+  const positions=await collect(result.data,apiKey,paced);
+  const items=await resolve(positions);
   return reply({items});
  };
 }

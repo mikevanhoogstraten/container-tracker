@@ -1,5 +1,5 @@
 const maxAge=72*3600000;
-const fallback=new Set(["no_ais","request_failed","credits_unknown","not_tracked"]);
+const fallback=new Set(["no_ais","request_failed","credits_unknown","not_tracked","cache_miss"]);
 const invalidate=new Set(["not_sailing","no_match","ambiguous_bl"]);
 const norm=(x:unknown)=>typeof x==="string"?x.trim().toUpperCase().replace(/\s+/g," "):"";
 type Candidate={

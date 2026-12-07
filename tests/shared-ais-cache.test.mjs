@@ -67,12 +67,13 @@ test('actual AIS handler shares an already-billed provider result between author
  const c={...candidate,id:'37d4da22-1603-43c7-8fd0-84bb57b0a30a',bl_number:null,
   tracking_snapshot:{status:'IN_TRANSIT',vessel:'ONE EXAMPLE',lookup_type:'CT',carrier_code:'ONEY'}};
  const persist=memory();
- let role='inkoop', sources=0, storage=0, later=false;
+ let role='inkoop', sources=0, storage=0, later=false, creditChecks=0, budgetChecks=0, apiKey='fake', cacheOnly=false;
  const fakeClient=(_url,key)=>({
   auth:{getUser:async()=>({data:{user:{id:'demo'}}})},
   rpc:async(name,params)=>{
    if(name==='get_tracker_role')return {data:role};
-   assert.equal(key,'admin');if(name==='safecube_request_slot')return {data:0,error:null};assert.equal(name,'sync_latest_safecube_ais');storage++;
+   assert.equal(key,'admin');if(name==='safecube_request_slot'){budgetChecks++;return {data:0,error:null};}assert.equal(name,'sync_latest_safecube_ais');storage++;
+   if(cacheOnly)assert.ok(params.p_rows.every(r=>r.action==='read'));
    return {data:await persist(params.p_rows)};
   },
   from:()=>{
@@ -84,22 +85,33 @@ test('actual AIS handler shares an already-billed provider result between author
  const observedAt=new Date(Date.now()-60000).toISOString();
  const provider=async input=>{
   const u=new URL(String(input));
-  if(u.pathname.includes('/consumption/'))return Response.json({consumedShipments:[{purchaseObject:c.container_number}]});
+  if(u.pathname.includes('/consumption/')){creditChecks++;return Response.json({consumedShipments:[{purchaseObject:c.container_number}]});}
   sources++;
   assert.equal(u.searchParams.get('shipmentNumber'),c.container_number);
   return Response.json({metadata:{shipmentNumber:c.container_number,shipmentType:'CT',shippingStatus:'IN_TRANSIT'},
    containers:[{number:c.container_number,status:'IN_TRANSIT'}],routeData:{ais:later?{status:'NO_AIS_DATA'}:
     {status:'OK',data:{vessel:{name:'ONE EXAMPLE',imo:7654321},lastVesselPosition:{lat:52,lng:8,updatedAt:observedAt}}}}});
  };
- const h=createAisHandler(fakeClient,name=>({SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'admin',SAFECUBE_API_KEY:'fake'})[name],provider);
- const send=()=>h(new Request('https://test.invalid',{method:'POST',headers:{Authorization:'Bearer fake'},
-  body:JSON.stringify({containerIds:[c.id]})}));
+ const h=createAisHandler(fakeClient,name=>({SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'admin',SAFECUBE_API_KEY:apiKey})[name],provider);
+ const send=(action)=>h(new Request('https://test.invalid',{method:'POST',headers:{Authorization:'Bearer fake'},
+  body:JSON.stringify({containerIds:[c.id],action})}));
+ cacheOnly=true;apiKey=undefined;
+ const unknown=(await (await send('cached_positions')).json()).items[0];
+ assert.equal(unknown.state,'cache_miss');assert.equal(budgetChecks,0);assert.equal(creditChecks,0);
+ cacheOnly=false;apiKey='fake';
  const first=(await (await send()).json()).items[0];
  assert.equal(first.observedAt,observedAt);assert.equal(first.cached,undefined);
  role='vertegenwoordiger';later=true;
  const second=(await (await send()).json()).items[0];
  assert.equal(second.cached,true);assert.equal(second.observedAt,observedAt);
+ cacheOnly=true;apiKey=undefined;
+ for(const r of ['inkoop','vertegenwoordiger']){
+  role=r;
+  const cached=(await (await send('cached_positions')).json()).items[0];
+  assert.equal(cached.cached,true);assert.equal(cached.observedAt,observedAt);
+ }
+ assert.equal((await send('wrong-action')).status,400);
  role=null;
- assert.equal((await send()).status,403);
- assert.equal(storage,2);assert.equal(sources,2);
+ assert.equal((await send('cached_positions')).status,403);
+ assert.equal(storage,5);assert.equal(sources,2);assert.equal(creditChecks,2);assert.equal(budgetChecks,4);
 });

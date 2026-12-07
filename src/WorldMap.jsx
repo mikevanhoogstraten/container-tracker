@@ -7,7 +7,7 @@ import { geoEquirectangular, geoStream } from 'd3-geo';
 import world from 'world-atlas/land-110m.json';
 import 'leaflet/dist/leaflet.css';
 import './world-map.css';
-import {aisCacheKey,candidateSignature,isAisPosition as isPosition,mergeAisResults,readAisCache,writeAisCache} from './ais-cache.js';
+import {aisCacheKey,candidateSignature,autoRefreshAis as isMobileAis,isAisPosition as isPosition,mergeAisResults,readAisCache,writeAisCache} from './ais-cache.js';
 
 // Split coastlines at the date line before drawing planar Leaflet polygons.
 const polygons=[];
@@ -34,6 +34,7 @@ const reason={
   credits_unknown:'Niet vast te stellen of deze zending al is opgehaald; geen aanvraag gedaan.',
   request_failed:'Positie kon niet worden opgehaald. Probeer het later opnieuw.',
   no_ais:'Safecube heeft geen AIS-positie voor deze zending.',
+  cache_miss:'Nog geen opgeslagen positie. Klik op Posities vernieuwen om te zoeken.',
 };
 const isEligible=c=>!c.archived&&!c.actual_arrival&&c.tracking_snapshot?.status==='IN_TRANSIT';
 const shipKey=(r,c,mmsiToImo)=>r.imo?'imo:'+r.imo:r.mmsi?(mmsiToImo.get(r.mmsi)||'mmsi:'+r.mmsi):'container:'+c.id;
@@ -44,6 +45,9 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
   const hasCandidates=candidates.length>0;
   const cache=useRef({});
   const [response,setResponse]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  const [fetchMode,setFetchMode]=useState('cached_positions');
+  const consumedRevision=useRef(0);
+  const [autoRefresh]=useState(()=>isMobileAis(window.navigator));
   const results=response?.identity===identity?response.positions:null;
   const [selected,setSelected]=useState(null),[checked,setChecked]=useState(0);
   const mapNode=useRef(null),mapRef=useRef(null),markers=useRef(null);
@@ -56,14 +60,25 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     const cacheKey=aisCacheKey(accountId);
     let storage;try{storage=window.localStorage;}catch{}
     if(!requested.length){setResponse(null);setBusy(false);return;}
-    setBusy(true);setResponse(null);setSelected(null);
+    const manual=revision!==consumedRevision.current;
+    consumedRevision.current=revision;
+    const mode=autoRefresh||manual?'refresh':'cached_positions';
+    setBusy(true);setFetchMode(mode);
+    if(autoRefresh){setResponse(null);setSelected(null);}
+    // Desktop can render its own last measured point before the shared cache replies.
+    const cacheMiss=Object.fromEntries(requested.map(id=>[id,{state:'cache_miss'}]));
+    if(mode==='cached_positions'){
+      const now=Date.now();
+      const last=mergeAisResults(candidates,cacheMiss,{...cache.current,...readAisCache(storage,cacheKey)},now);
+      setResponse({identity,positions:last.positions});setChecked(now);
+    }
     async function refresh(){
-      const records={};
+      const records=mode==='cached_positions'?{...cacheMiss}:{};
       for(let i=0;i<requested.length&&!cancelled;i+=15){
         const chunk=requested.slice(i,i+15);
         try{
           const {data,error}=await db.functions.invoke('safecube-ais',{
-            body:{containerIds:chunk},signal:controller.signal
+            body:{containerIds:chunk,action:mode},signal:controller.signal
           });
           if([401,403].includes(error?.context?.status)){
             for(const id of chunk)records[id]={state:'access_denied'};
@@ -72,7 +87,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
           if(error||!Array.isArray(data?.items)) throw new Error('AIS');
           for(const row of data.items) if(chunk.includes(row?.id)) records[row.id]=row;
         }catch{
-          for(const id of chunk) records[id]={state:'request_failed'};
+          for(const id of chunk) records[id]={state:mode==='cached_positions'?'cache_miss':'request_failed'};
         }
       }
       if(!cancelled){
@@ -84,7 +99,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     }
     refresh();
     return()=>{cancelled=true;controller.abort();};
-  },[db,accountId,identity,revision]);
+  },[db,accountId,identity,revision,autoRefresh]);
 
   const ships=useMemo(()=>{
     const groups=new Map(), mmsiToImo=new Map();
@@ -151,19 +166,19 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       const cargo=document.createElement('div');
       cargo.textContent=ship.containers.map(c=>c.container_number).join(', ');
       popup.append(label,time,cargo);
-      if(ship.cached){const note=document.createElement('div');note.textContent='Geen nieuwere positie beschikbaar';popup.append(note);}
+      if(ship.cached){const note=document.createElement('div');note.textContent=autoRefresh?'Geen nieuwere positie beschikbaar':'Laatst opgeslagen positie';popup.append(note);}
       const marker=L.marker([ship.lat,ship.lng],{icon,title:ship.name}).addTo(markers.current);
       marker.getElement()?.setAttribute('aria-label','Schip: '+ship.name);
       marker.bindPopup(popup,{maxWidth:280}).on('click',()=>setSelected(ship.key));
       markerByKey.current.set(ship.key,marker);
     }
-  },[ships,checked]);
+  },[ships,checked,autoRefresh]);
   const locate=key=>{
     setSelected(key);
     const marker=markerByKey.current.get(key),map=mapRef.current;
     if(marker&&map){overview.current=null;map.setView(marker.getLatLng(),Math.max(map.getZoom(),4),{animate:false});marker.openPopup();}
   };
-  const refreshLabel=busy?'Posities ophalen…':'Posities vernieuwen';
+  const refreshLabel=busy?(fetchMode==='cached_positions'?'Opgeslagen posities laden…':'Posities ophalen…'):'Posities vernieuwen';
   const refreshButton=<button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!hasCandidates}
     aria-label={refreshLabel} title={refreshLabel} onClick={()=>setRevision(n=>n+1)}>
     <RefreshCw size={16} aria-hidden="true"/>{compact?(busy?'Ophalen…':'Posities'):refreshLabel}</button>;
@@ -184,7 +199,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       <span>Posities: Safecube AIS · Kaart: Natural Earth · Tijd: Nederland</span>
     </div>
     <div aria-live="polite">
-      {busy&&<p role="status">AIS-posities ophalen bij Safecube…</p>}
+      {busy&&<p role="status">{fetchMode==='cached_positions'?'Opgeslagen posities laden…':'AIS-posities ophalen bij Safecube…'}</p>}
       {!busy&&!loading&&!hasCandidates&&<p className="tracker-map-empty">Geen containers met de trackingstatus ‘Onderweg’. Haal bij Details eerst de ETA en trackingstatus op.</p>}
       {!busy&&hasCandidates&&results&&!ships.length&&<p className="tracker-map-empty">Er zijn op dit moment geen bevestigde scheepsposities beschikbaar.</p>}
     </div>
@@ -193,7 +208,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       <ul>{ships.map(ship=><li key={ship.key} className={selected===ship.key?'tracker-map-selected':''}>
         <button type="button" className="tracker-map-ship secondary" aria-label={ship.name+' tonen op kaart'} onClick={()=>locate(ship.key)}>
           <span className={old(ship)?'tracker-map-ship-old':''}><Ship size={19} aria-hidden="true"/></span>
-          <div><strong>{ship.name}</strong><small>Laatste AIS-meting: {clock.format(new Date(ship.observedAt))}{ship.cached?' · Geen nieuwere positie beschikbaar':old(ship)?' · Verouderd':''}</small></div>
+          <div><strong>{ship.name}</strong><small>Laatste AIS-meting: {clock.format(new Date(ship.observedAt))}{ship.cached?(autoRefresh?' · Geen nieuwere positie beschikbaar':' · Laatst opgeslagen positie'):old(ship)?' · Verouderd':''}</small></div>
         </button>
         <div className="tracker-map-container-list">{ship.containers.map(c=><button type="button" className="secondary" key={c.id}
           aria-label={'Details '+c.container_number} onClick={()=>onDetails(c.id)}>{c.container_number}</button>)}</div>

@@ -1,6 +1,6 @@
 const maxAge=72*60*60*1000;
 const clockTolerance=5*60*1000;
-const recoverable=new Set(['no_ais','request_failed','credits_unknown','not_tracked']);
+const recoverable=new Set(['no_ais','request_failed','credits_unknown','not_tracked','cache_miss']);
 const clean=x=>typeof x==='string'?x.trim().toUpperCase():'';
 const vessel=c=>clean(c.tracking_snapshot?.vessel)||clean(c.vessel);
 
@@ -56,4 +56,11 @@ export function mergeAisResults(candidates,records,previous,now=Date.now()){
   }else if(row)positions[c.id]=row;
  }
  return {positions,cache};
+}
+
+// Device policy does not change just because a desktop window gets narrower.
+export function autoRefreshAis(nav){
+ if(!nav)return false;
+ return nav.userAgentData?.mobile===true||/Android|iPhone|iPad|iPod/i.test(nav.userAgent||'')||
+  (/Mac/i.test(nav.platform||'')&&nav.maxTouchPoints>1);
 }
