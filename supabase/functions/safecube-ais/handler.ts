@@ -1,4 +1,5 @@
 import {BATCH_SIZE,collect} from "./positions.ts";
+import {resolveSharedPositions} from "./shared-cache.ts";
 
 const cors = {
   "Access-Control-Allow-Origin":"https://mikevanhoogstraten.github.io",
@@ -33,16 +34,22 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
   // exposing BLs in the public read model. Purchasing keeps its existing RLS path.
   const serviceKey=env("SUPABASE_SERVICE_ROLE_KEY");
   if(role.data==="vertegenwoordiger"&&!serviceKey) return reply({message:"Posities niet beschikbaar."},503);
-  const positionDb=role.data==="vertegenwoordiger"
-    ?createClient(env("SUPABASE_URL")!,serviceKey!,{auth:{persistSession:false}})
-    :db;
-  const result=await positionDb.from("containers").select("id,container_number,bl_number,tracking_snapshot")
+  const admin=serviceKey?createClient(env("SUPABASE_URL")!,serviceKey,{auth:{persistSession:false}}):null;
+  const positionDb=role.data==="vertegenwoordiger"?admin!:db;
+  const result=await positionDb.from("containers").select("id,container_number,bl_number,tracking_snapshot,vessel,voyage_number,carrier_override,discharge_port_code")
     .in("id",[...new Set<string>(ids)]).eq("archived",false).is("actual_arrival",null)
     .eq("tracking_snapshot->>status","IN_TRANSIT");
   if(result.error) return reply({message:"Containers niet beschikbaar."},503);
   if(!result.data.length) return reply({items:[]});
   const apiKey=env("SAFECUBE_API_KEY")?.trim();
   if(!apiKey) return reply({message:"Safecube nog niet geconfigureerd."},503);
-  return reply({items:await collect(result.data,apiKey,providerFetch)});
+  const started=Date.now();
+  const positions=await collect(result.data,apiKey,providerFetch);
+  const items=admin?await resolveSharedPositions(result.data,positions,async(rows,checkedAt)=>{
+    const stored=await admin.rpc("sync_latest_safecube_ais",{p_rows:rows,p_checked_at:checkedAt});
+    if(stored.error||!Array.isArray(stored.data))return [];
+    return stored.data;
+  },started):positions;
+  return reply({items});
  };
 }

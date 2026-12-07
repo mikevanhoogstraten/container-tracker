@@ -48,7 +48,7 @@ export function mergeAisResults(candidates,records,previous,now=Date.now()){
     positions[c.id]={...saved,cached:true};
    }else{
     if(recent(position,now)&&vesselName) cache[c.id]={signature,position};
-    positions[c.id]=position;
+    positions[c.id]=row.cached===true?{...position,cached:true}:position;
    }
   }else if(saved&&recoverable.has(row?.state)){
    cache[c.id]={signature,position:saved};
