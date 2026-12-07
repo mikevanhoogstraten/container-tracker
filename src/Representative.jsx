@@ -46,6 +46,19 @@ export function InlineUnloadingNote({line,save}){
   {announce&&<span role="status" className="tracker-note-announcement">{announce}</span>}
  </div>;
 }
+function RepresentativeQuote(){
+ const [quote,setQuote]=useState(()=>({text:representativeHeading(),animated:false}));
+ useEffect(()=>{
+  const timer=window.setInterval(()=>{
+   if(document.visibilityState!=='visible')return;
+   setQuote({text:representativeHeading(true),animated:true});
+  },10_000);
+  return ()=>window.clearInterval(timer);
+ },[]);
+ return <h1 id="rep-search-title" className="tracker-rep-quote">
+  <span key={quote.text} className={quote.animated?'tracker-rep-quote-enter':undefined}>{quote.text}</span>
+ </h1>;
+}
 export function RepresentativeSearch({containers,query,setQuery,loading,hasLoadError,onDetails,formatDate,renderEtaStatus}){
  const matches=useMemo(()=>articleMatches(containers,query),[containers,query]);
  const input=useRef(null),center=useRef(null);
@@ -71,7 +84,7 @@ export function RepresentativeSearch({containers,query,setQuery,loading,hasLoadE
  },[hasQuery]);
  return <section className={'tracker-rep-search'+(hasQuery?' has-query':'')} aria-labelledby="rep-search-title">
   <div ref={center} className="tracker-rep-search-inner">
-   <h1 id="rep-search-title">{representativeHeading()}</h1>
+   <RepresentativeQuote/>
    <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Zoek op artikelnummer" value={query} onChange={e=>setQuery(e.target.value)}/>
     {query&&<button type="button" className="secondary" aria-label="Zoekopdracht wissen" onClick={()=>{setQuery('');input.current?.focus()}}><X size={18}/></button>}
    </div>

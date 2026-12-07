@@ -80,3 +80,11 @@
 .tracker-rep-article-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
 .tracker-rep-article-info>span{min-width:0;overflow-wrap:anywhere}
 .tracker-rep-article-qty{color:var(--mocha-text,#163d59);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.tracker-rep-quote{overflow:hidden}
+.tracker-rep-quote-enter{display:block;animation:tracker-rep-quote-in 320ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes tracker-rep-quote-in{
+ from{opacity:0;transform:translateX(20px)}
+ to{opacity:1;transform:translateX(0)}
+}
+@media(prefers-reduced-motion:reduce){.tracker-rep-quote-enter{animation:none}}

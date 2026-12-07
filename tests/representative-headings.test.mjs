@@ -24,3 +24,11 @@ test('heading stays stable while searching and on component re-entry, and storag
  assert.equal(nextRepresentativeHeading(disabled,()=>0),representativeHeadings[0]);
  assert.equal(representativeHeading(),representativeHeading());
 });
+
+test('timed rotation avoids repeating the visible heading without browser storage',()=>{
+ const first=representativeHeading();
+ const second=representativeHeading(true);
+ assert.notEqual(first,second);
+ assert.equal(representativeHeading(),second);
+ assert.equal(nextRepresentativeHeading(undefined,()=>0,representativeHeadings[0]),representativeHeadings[1]);
+});

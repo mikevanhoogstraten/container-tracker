@@ -40,10 +40,11 @@ export const representativeHeadings=Object.freeze([
 ]);
 const storageKey='tracker:representative-heading-index:v1';
 
-export function nextRepresentativeHeading(storage, random=Math.random){
+export function nextRepresentativeHeading(storage, random=Math.random, previousHeading){
  let stored;
  try { stored=storage?.getItem(storageKey); } catch { /* Optional browser storage. */ }
- const last=typeof stored==='string'&&/^\d+$/.test(stored)?Number(stored):-1;
+ const last=previousHeading!==undefined?representativeHeadings.indexOf(previousHeading):
+  typeof stored==='string'&&/^\d+$/.test(stored)?Number(stored):-1;
  const size=representativeHeadings.length;
  const hasLast=Number.isInteger(last)&&last>=0&&last<size;
  const draw=Math.floor(random()*(size-(hasLast?1:0)));
@@ -54,9 +55,9 @@ export function nextRepresentativeHeading(storage, random=Math.random){
 }
 
 let headingForPage;
-export function representativeHeading(){
- if(headingForPage!==undefined)return headingForPage;
+export function representativeHeading(advance=false){
+ if(!advance&&headingForPage!==undefined)return headingForPage;
  let storage;
  try { storage=globalThis.sessionStorage; } catch { /* May be disabled by browser settings. */ }
- return headingForPage=nextRepresentativeHeading(storage);
+ return headingForPage=nextRepresentativeHeading(storage,Math.random,headingForPage);
 }
