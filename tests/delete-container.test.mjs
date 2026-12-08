@@ -15,7 +15,7 @@ test('only the exact active container is requested for deletion',async()=>{
 });
 test('blocked documents are never deleted or treated as a successful container delete',async()=>{
  const {db}=fake({data:null,error:{message:'tracker_container_has_documents'}});
- await assert.rejects(deleteActiveContainer(db,'one'),/nog documenten.*Details.*Archiveren/);
+ await assert.rejects(deleteActiveContainer(db,'one'),/nog documenten.*Details.*Gelost/);
 });
 test('a missing or different returned row is not a successful deletion',async()=>{
  for(const data of [null,{id:'two'}]){

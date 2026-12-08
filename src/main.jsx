@@ -432,7 +432,7 @@ async function lookupEditedArticle(value){
 async function changeArchive(c, archived){
   if(archivingId)return;
   const question=archived
-    ? `Container ${c.container_number} archiveren?\n\nDe leveranciers, artikelen en statussen blijven bewaard en je kunt de container later terugzetten.`
+    ? `Container ${c.container_number} als gelost markeren? Deze gaat naar Archief.\n\nDe leveranciers, artikelen en statussen blijven bewaard en je kunt de container later terugzetten.`
     : `Container ${c.container_number} terugzetten naar actieve containers?`;
   if(!window.confirm(question))return;
   setArchivingId(c.id);setError('');
@@ -441,7 +441,7 @@ async function changeArchive(c, archived){
     if(archiveError)throw archiveError;
     if(!changed?.length||changed[0].archived!==archived)throw new Error('De archiefstatus is niet gewijzigd. Controleer de UPDATE-rechten in Supabase (RLS).');
     await load();
-  }catch(e){setError('Archiveren/terugzetten mislukt: '+e.message)}
+  }catch(e){setError('Verplaatsen naar Archief of terugzetten mislukt: '+e.message)}
   finally{setArchivingId(null)}
 }
 function vesselFinderLink(name){
@@ -554,7 +554,7 @@ function dashboardCard(c){
   </div>
   <div className="tracker-card-footer">
    <button type="button" className="secondary tracker-details-button" onClick={()=>openDetails(c.id)}>Details <ArrowUpRight size={14} aria-hidden="true"/></button>
-   <button type="button" className="secondary" disabled={archivingId!==null} onClick={()=>changeArchive(c,true)}>Archiveren</button>
+   {archiveButton(c,true)}
   </div>
  </article>
 }
@@ -567,7 +567,7 @@ async function removeActiveContainer(container){
  setDeletingContainer(null);
  setDeleteNotice('Container '+container.container_number+' verwijderd.');
 }
-function archiveButton(c, archived){return <button type="button" className="secondary" disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Archiveren':'Terugzetten'}</button>}
+function archiveButton(c, archived){return <button type="button" className={archived?'secondary tracker-unloaded-button':'secondary'} disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Gelost':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=dashboardQuery.trim().toLocaleLowerCase('nl');
 const dashboardResults=searchTerm?active.filter(c=>{
   const fields=[c.container_number,c.bl_number,c.vessel];

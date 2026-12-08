@@ -21,7 +21,7 @@ export default function DeleteContainerDialog({container,onRemove,onCancel,onDoc
    <h2 id="tracker-delete-title">Container {container.container_number} verwijderen?</h2>
    <div id="tracker-delete-warning">
     <p>Dit is definitief. Ook de gekoppelde leveranciers, artikelen en losinstructies worden verwijderd. De leveranciers- en artikelcatalogus blijven intact.</p>
-    <p>Wil je de gegevens bewaren? Kies dan <strong>Archiveren</strong>.</p>
+    <p>Wil je de gegevens bewaren? Kies dan <strong>Gelost</strong>.</p>
    </div>
    {error&&<p className="error" role="alert">{error}</p>}
    <div className="tracker-delete-actions">

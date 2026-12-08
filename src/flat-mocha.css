@@ -320,3 +320,10 @@
 .tracker-detail-invoice-field > div > label { margin: 0; }
 .tracker-detail-invoice-field > div > input { margin: 0; width: min(100%, 10rem); }
 .tracker-detail-invoice-field > button { margin: 0; }
+
+/* The Gelost action moves the container to Archief. */
+:root body .tracker-content button.tracker-unloaded-button:is(:hover,:focus-visible):not(:disabled) {
+  background: var(--mocha-green);
+  color: var(--mocha-crust);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mocha-green) 28%, transparent);
+}
