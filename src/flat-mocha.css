@@ -289,3 +289,34 @@
   text-overflow: ellipsis;
   font-variant-numeric: tabular-nums;
 }
+
+.tracker-detail-extra-field {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: 1rem;
+}
+.tracker-detail-extra-field > div { flex: 0 1 19rem; min-width: 0; }
+.tracker-detail-extra-field > div > label { display: block; }
+.tracker-detail-extra-field > div > small { display: block; margin-top: .25rem; }
+.tracker-detail-extra-field > button { margin-top: 1.4rem; }
+.tracker-detail-extra-field > p { flex-basis: 100%; margin: 0; }
+
+.tracker-detail-supplier-heading { gap: .75rem; flex-wrap: wrap; }
+.tracker-detail-supplier-heading > h3 { margin: 0; }
+.tracker-detail-supplier-heading > .tracker-detail-invoice-field {
+  flex: 1 1 22rem;
+  margin: 0;
+  align-items: center;
+}
+.tracker-detail-invoice-field > div {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.tracker-detail-invoice-field > div > label { margin: 0; }
+.tracker-detail-invoice-field > div > input { margin: 0; width: min(100%, 10rem); }
+.tracker-detail-invoice-field > button { margin: 0; }
