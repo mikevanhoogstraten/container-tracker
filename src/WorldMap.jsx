@@ -219,7 +219,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       <ul>{unavailable.map(c=><li key={c.id} className="tracker-map-missing">
         <div><strong>{c.container_number}</strong>{(c.tracking_snapshot?.vessel||c.vessel)&&<span> · {c.tracking_snapshot?.vessel||c.vessel}</span>}
           <p>{reason[results[c.id]?.state]||'Geen bevestigde scheepspositie.'}</p></div>
-        <button type="button" className="secondary" onClick={()=>onDetails(c.id)} aria-label={'Details '+c.container_number}>Details</button>
+        <button type="button" className="secondary tracker-open-details" onClick={()=>onDetails(c.id)} aria-label={'Details '+c.container_number}>Details</button>
       </li>)}</ul>
     </div>}
   </section>;

@@ -327,3 +327,9 @@
   color: var(--mocha-crust);
   box-shadow: 0 0 10px color-mix(in srgb, var(--mocha-green) 28%, transparent);
 }
+
+:root body .tracker-content button.tracker-open-details:is(:hover,:focus-visible):not(:disabled) {
+  background: var(--mocha-lavender);
+  color: var(--mocha-crust);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mocha-lavender) 28%, transparent);
+}
