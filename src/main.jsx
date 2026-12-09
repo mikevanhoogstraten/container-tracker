@@ -530,15 +530,16 @@ function CopyVesselName({name,compact=false,iconOnly=false}){
   }
   return <button type="button" className="secondary" disabled={!String(name||'').trim()} onClick={copy} style={{fontSize:12,padding:'6px 10px'}} title="Bootnaam kopiëren" aria-label={iconOnly?(copied?"Bootnaam gekopieerd":"Bootnaam kopiëren"):undefined}>{iconOnly?(copied?<Check size={16} aria-hidden="true"/>:<Ship size={17} aria-hidden="true"/>):copied?'Gekopieerd ✓':compact?'Boot':'Bootnaam kopiëren'}</button>;
 }
-function DashboardTrackingActions({container}){
-  const carrier=chosenCarrier(container);
-  const shipLink=vesselFinderLink(container.vessel);
+function DashboardTrackingActions({container,representative=false,brand}){
+  const carrier=representative?brand?.key:chosenCarrier(container);
+  const vessel=representative?(container.tracking_snapshot?.vessel||container.vessel):container.vessel;
+  const shipLink=vesselFinderLink(vessel);
   const carrierLink=carrier?TRACKING_URLS[carrier]:null;
   return <div className="tracker-card-actions" aria-label="Tracking en kopieren">
     {shipLink?<a href={shipLink} target="_blank" rel="noopener noreferrer" title="Open VesselFinder in nieuw tabblad" aria-label="Open VesselFinder">VF</a>:<a role="link" aria-disabled="true" aria-label="VesselFinder niet beschikbaar" title="Vul eerst een bootnaam in">VF</a>}
-    {carrierLink?<a href={carrierLink} target="_blank" rel="noopener noreferrer" title={'Track container bij '+CARRIERS[carrier]} aria-label={'Track container bij '+CARRIERS[carrier]}><ExternalLink size={16} aria-hidden="true"/></a>:<a role="link" aria-disabled="true" aria-label="Rederijtracking niet beschikbaar" title="Kies eerst een rederij in Details"><ExternalLink size={16} aria-hidden="true"/></a>}
+    {carrierLink?<a href={carrierLink} target="_blank" rel="noopener noreferrer" title={'Track container bij '+CARRIERS[carrier]} aria-label={'Track container bij '+CARRIERS[carrier]}><ExternalLink size={16} aria-hidden="true"/></a>:<a role="link" aria-disabled="true" aria-label="Rederijtracking niet beschikbaar" title={representative?"Rederij niet bevestigd":"Kies eerst een rederij in Details"}><ExternalLink size={16} aria-hidden="true"/></a>}
     <span className="tracker-small-copy"><CopyContainerNumber number={container.container_number} compact iconOnly/></span>
-    <span className="tracker-small-copy"><CopyVesselName name={container.vessel} compact iconOnly/></span>
+    <span className="tracker-small-copy"><CopyVesselName name={vessel} compact iconOnly/></span>
   </div>;
 }
 function StatusIndicator({label,shortLabel,checked}){return <span title={label+': '+(checked?'Ja':'Nee')} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:checked?'var(--tracker-success,#176b4d)':'var(--tracker-inline-65758a,#65758a)',whiteSpace:'nowrap'}}><span className="tracker-status-symbol" aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:16,height:16,borderRadius:4,background:checked?'var(--tracker-success-bg,#e2f5eb)':'var(--tracker-raised-alt,#f6f8fb)',fontWeight:800,fontSize:12}}>{checked?'✓':'–'}</span><span className="tracker-status-label">{label}</span>{shortLabel&&<span className="tracker-status-short" aria-hidden="true">{shortLabel}</span>}</span>}
@@ -552,12 +553,15 @@ function EtaSuccessDot({container}){
 function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
 function dashboardCard(c){
  const formatDate=value=>value?new Date(value+'T12:00:00').toLocaleDateString('nl-NL'):'—';
- const brand=repDashboard?null:identifyCarrier(c);
- const articles=repDashboard?(c.container_suppliers||[]).flatMap(s=>s.article_lines||[]):[];
+ // Use only the same allowlisted carrier fields that the representative feed returns.
+ const brand=repDashboard?carrierBrand({carrier_override:c.carrier_override,
+   tracking_snapshot:{carrier:c.tracking_snapshot?.carrier,carrier_code:c.tracking_snapshot?.carrier_code}},CARRIERS,SCAC):identifyCarrier(c);
+ const groups=(c.container_suppliers||[]).filter(s=>!repDashboard||s.article_lines?.length);
+
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
    <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
-   {!repDashboard&&<DashboardTrackingActions container={c}/>}
+   <DashboardTrackingActions container={c} representative={repDashboard} brand={brand}/>
   </div>
   <div className="tracker-card-dates">
    <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)} <EtaSuccessDot container={c}/></strong></div>
@@ -565,7 +569,7 @@ function dashboardCard(c){
   </div>
 
   <dl className="tracker-card-meta">
-   {!repDashboard&&<div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>}
+   {repDashboard?<div><dt>Haven</dt><dd title={port(c)}>{port(c)}</dd></div>:<div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>}
    <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
   </dl>
   <div className="tracker-card-status">
@@ -577,7 +581,7 @@ function dashboardCard(c){
   <div className="tracker-card-suppliers">
    <small>{repDashboard?'Artikelen':'Leveranciers en artikelen'}</small>
    <div>
-    {repDashboard?(articles.length===0?<span className="tracker-supplier-empty">Geen artikelen</span>:<div className="tracker-supplier">{articles.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>):(c.container_suppliers||[]).length===0?<span className="tracker-supplier-empty">Geen leveranciers</span>:c.container_suppliers.map(s=><div key={s.id} className="tracker-supplier"><strong>{s.supplier_name}</strong>{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
+    {groups.length===0?<span className="tracker-supplier-empty">{repDashboard?'Geen artikelen':'Geen leveranciers'}</span>:groups.map((s,index)=><div key={s.id??s.article_lines?.[0]?.id??index} className="tracker-supplier">{!repDashboard&&<strong>{s.supplier_name}</strong>}{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
    </div>
   </div>
   <div className="tracker-card-footer">
