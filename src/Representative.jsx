@@ -106,7 +106,9 @@ export function RepresentativeSearch({db,containers,query,setQuery,loading,hasLo
   {query.trim()&&<div className="tracker-rep-results">
    <p role="status">{loading?'Containers laden…':matches.length?matches.length+(matches.length===1?' container gevonden':' containers gevonden'):hasLoadError?null:'container overboord gevallen.'}</p>
    {matches.map(({container:c,items})=><article key={c.id} className="tracker-rep-result">
-    <div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatDate(c.eta):'Nog geen ETA'} {renderEtaStatus?.(c)}</strong><p>{port(c)} · {c.container_number}</p></div>
+    <div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatDate(c.eta):'Nog geen ETA'} {renderEtaStatus?.(c)}</strong><p>{port(c)} · {c.container_number}</p>
+     <p className="tracker-rep-unloading">{c.unloading_date?<>Losdatum: <time dateTime={c.unloading_date}>{formatDate(c.unloading_date)}</time></>:'losdatum nog niet bekend'}</p>
+    </div>
     <div className="tracker-rep-articles">{items.map(a=><div key={a.id}><Box size={15} aria-hidden="true"/><div className="tracker-rep-article-info"><span><b>{a.article_number}</b>{a.description?' · '+a.description:''}</span><strong className="tracker-rep-article-qty">{formatSearchQuantity(a.quantity)}</strong></div></div>)}</div>
     <button type="button" className="secondary tracker-open-details" aria-label={'Details '+c.container_number} onClick={()=>onDetails(c.id)}><ArrowRight size={17} aria-hidden="true"/> Details</button>
    </article>)}
