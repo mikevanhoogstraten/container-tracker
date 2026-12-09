@@ -1,0 +1,41 @@
+.tracker-loa-page .tracker-eyebrow{margin:0 0 6px}
+.tracker-loa-heading,.tracker-loa-list-head,.tracker-loa-template,.tracker-loa-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tracker-loa-heading{margin-bottom:20px;align-items:flex-start}
+.tracker-loa-heading h1{font-size:clamp(29px,4vw,36px);letter-spacing:-.03em}
+.tracker-loa-heading p,.tracker-loa-template p,.tracker-loa-dialog p{color:var(--muted);margin:5px 0 0}
+.tracker-loa-template{justify-content:flex-start;background:var(--tracker-flat-panel);padding:15px 17px;border-radius:10px;margin-bottom:26px;flex-wrap:wrap}
+.tracker-loa-page h2{font-size:19px;margin:0}
+.tracker-loa-template h2 span{background:var(--tracker-flat-active);color:var(--mocha-lavender);font-size:10px;letter-spacing:.04em;border-radius:5px;padding:3px 6px;vertical-align:2px;white-space:nowrap;margin-left:4px}
+.tracker-loa-icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:9px;color:var(--mocha-lavender);background:var(--tracker-flat-active)}
+.tracker-loa-actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.tracker-loa-list-head{margin:0 0 10px}
+.tracker-loa-list-head small{color:var(--muted)}
+:root body .tracker-loa-page :is(.tracker-loa-link,.tracker-loa-primary){display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--mocha-lavender);min-height:38px}
+:root body .tracker-loa-page .tracker-loa-link{background:transparent}
+:root body .tracker-loa-page .tracker-loa-primary{background:var(--tracker-flat-active);white-space:nowrap}
+:root body .tracker-loa-page :is(.tracker-loa-link,.tracker-loa-primary):hover:not(:disabled){background:var(--mocha-surface1)}
+.tracker-loa-empty,.tracker-loa-table-wrap{background:var(--tracker-flat-panel);border-radius:10px}
+.tracker-loa-empty{padding:18px;color:var(--muted)}
+.tracker-loa-table-wrap{overflow:auto}
+.tracker-loa-page .tracker-loa-table{display:table;width:100%;margin:0;min-width:620px}
+.tracker-loa-page .tracker-loa-table :is(th,td){padding:8px 14px;text-align:left}
+.tracker-loa-page .tracker-loa-table thead th{padding-top:12px;padding-bottom:12px;background:var(--mocha-mantle);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.tracker-loa-page .tracker-loa-table tbody th{background:transparent;overflow-wrap:anywhere}
+.tracker-loa-page .tracker-loa-table tbody tr:nth-child(even){background:var(--tracker-flat-nested)}
+.tracker-loa-table td{overflow-wrap:anywhere}
+.tracker-loa-table td time,.tracker-loa-state{white-space:nowrap}
+.tracker-loa-page .tracker-loa-table :is(th,td):last-child{text-align:right}
+.tracker-loa-state{display:inline-flex;align-items:center;gap:6px;border-radius:7px;background:var(--mocha-surface0);font-weight:690;font-size:11px;padding:4px 8px}
+.tracker-loa-state::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.tracker-loa-state.current{color:var(--mocha-green)}.tracker-loa-state.soon{color:var(--mocha-yellow)}.tracker-loa-state.expired{color:var(--mocha-red)}
+.tracker-loa-foot{display:flex;align-items:center;gap:6px;margin-top:14px;color:var(--muted);font-size:12px}
+.tracker-loa-notice{color:var(--mocha-green)}
+.tracker-loa-page .tracker-loa-dialog{position:fixed;inset:12px 12px 12px auto;width:390px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);height:auto;padding:21px;border:0;border-radius:12px;color:var(--ink);background:var(--tracker-flat-panel);box-shadow:-10px 0 50px #11111b88}
+.tracker-loa-dialog::backdrop{background:#11111b91}
+.tracker-loa-dialog-head{align-items:flex-start}
+.tracker-loa-dialog-head h2{font-size:23px}
+.tracker-loa-dialog form label{display:block;font-weight:690;margin:14px 0 6px}
+.tracker-loa-dialog form :is(input,select){width:100%}
+.tracker-loa-dialog form .tracker-loa-hint{margin-top:5px;font-size:12px}
+.tracker-loa-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:760px){.tracker-loa-heading,.tracker-loa-list-head{align-items:flex-start;flex-wrap:wrap}.tracker-loa-actions{margin-left:0}.tracker-loa-table-wrap{overscroll-behavior-inline:contain}}

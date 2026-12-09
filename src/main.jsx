@@ -1,7 +1,8 @@
 import {aisCacheKey,writeAisCache} from './ais-cache.js';
-import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
+import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 import CarrierBrand,{CarrierCardMark} from './CarrierBrand.jsx';
 import {carrierBrand} from './carrier-brand.js';
+import LoaPage from './LoaPage.jsx';
 import {RepresentativeSearch,UnloadingNote,InlineUnloadingNote,port} from './Representative.jsx';
 import './mobile-roles.css';
 import {VoyageFields,currentVoyageSchedule} from './VoyageFields.jsx';
@@ -191,7 +192,7 @@ function App(){
 }
 
 function TrackerApp({session,rep,dashboardPreviewEnabled}){
-const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':location.hash==='#loas'?'loas':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [articleResetVersion,setArticleResetVersion]=useState(0);
 const [confirmedEta,setConfirmedEta]=useState({});
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
@@ -228,14 +229,15 @@ async function saveNote(articleId,instructions){
  setData(data=>data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>a.id===articleId?{...a,unloading_instructions:instructions}:a)}))})));
 }
 useEffect(()=>{
- const onHash=()=>setView(v=>location.hash==='#wereldkaart'?'world-map':v==='world-map'?(rep?'search':'dashboard'):v);
+ const onHash=()=>setView(v=>location.hash==='#wereldkaart'?'world-map':!rep&&location.hash==='#loas'?'loas':['world-map','loas'].includes(v)?(rep?'search':'dashboard'):v);
  addEventListener('hashchange',onHash);
  return()=>removeEventListener('hashchange',onHash);
 },[rep]);
 useEffect(()=>{
- if(view==='world-map'&&location.hash!=='#wereldkaart')history.replaceState(null,'','#wereldkaart');
- else if(view!=='world-map'&&location.hash==='#wereldkaart')history.replaceState(null,'',location.pathname+location.search);
-},[view]);
+ const hash=view==='world-map'?'#wereldkaart':!rep&&view==='loas'?'#loas':'';
+ if(hash&&location.hash!==hash)history.replaceState(null,'',hash);
+ else if(!hash&&['#wereldkaart','#loas'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+},[view,rep]);
 useEffect(()=>{if(!session||rep){setSealines([]);setSealinesLoaded(false);return;}let cancelled=false;db.functions.invoke('safecube-eta',{body:{action:'sealines'}}).then(({data,error})=>{if(!cancelled&&!error&&Array.isArray(data?.sealines)){setSealines(data.sealines);setSealinesLoaded(true)}}).catch(()=>{});return()=>{cancelled=true}},[session?.user?.id,rep]);
 async function load({quiet=false,isCurrent=()=>true}={}){
  const epoch=++loadEpoch.current;
@@ -620,7 +622,7 @@ const navigation=rep?[
  ['search',Search,'Artikel zoeken'],['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart']
 ]:[
  ['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],
- ['archived',Archive,'Archief'],['detail',ClipboardList,'Details'],
+ ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
  ...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[]),
  ...(dashboardPreviewEnabled?[[REP_DASHBOARD_PREVIEW,LayoutDashboard,'Dashboard vertegenwoordigers']]:[])
 ];
@@ -666,7 +668,7 @@ return <main className="tracker-app-shell">
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
   <div className="tracker-mobile-drawer-body">
    <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
-   <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived',REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
+   <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived','loas',REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
    {quietMobileSearch&&isRepPreview&&<button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={18} aria-hidden="true"/>Terug naar Inkoop</button>}
    <button type="button" className="secondary" onClick={signOut}><LogOut size={18} aria-hidden="true"/>Uitloggen</button></nav>
   </div>
@@ -687,6 +689,7 @@ return <main className="tracker-app-shell">
     : <span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span>}<button type="button" className="secondary tracker-signout" onClick={signOut}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&!repSearchPage&&<p role="status">Laden…</p>}
+    {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {repSearchPage&&<RepresentativeSearch db={db} containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} hasLoadError={Boolean(error)} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
