@@ -182,22 +182,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
   const refreshButton=<button type="button" className="secondary tracker-map-refresh" disabled={busy||loading||!hasCandidates}
     aria-label={refreshLabel} title={refreshLabel} onClick={()=>setRevision(n=>n+1)}>
     <RefreshCw size={16} aria-hidden="true"/>{compact?(busy?'Ophalen…':'Posities'):refreshLabel}</button>;
-  return <section className="tracker-map-page" aria-labelledby="world-title">
-    {compact
-      ? <><h1 id="world-title" className="tracker-map-sr-title">Wereldkaart</h1>{mobileToolbar&&createPortal(refreshButton,mobileToolbar)}</>
-      : <div className="tracker-map-heading"><div><p className="tracker-eyebrow"><Globe2 size={16} aria-hidden="true"/> Scheepvaart</p>
-        <h1 id="world-title">Wereldkaart</h1><p>Bekijk de laatst gemeten scheepspositie van je varende containers.</p></div>{refreshButton}</div>}
-    <div className="tracker-map-frame">
-      <div className="tracker-map-canvas" ref={mapNode} role="region" aria-label="Wereldkaart met AIS-scheepsposities"/>
-      <button type="button" className="secondary tracker-map-reset" onClick={toggleOverview}>
-        {wholeWorld?<LocateFixed size={15} aria-hidden="true"/>:<Globe2 size={15} aria-hidden="true"/>}
-        {wholeWorld?'Europa–Azië':'Hele wereld'}
-      </button>
-    </div>
-    <div className="tracker-map-meta">
-      <span><i/> AIS-meting van minder dan 24 uur oud</span><span className="tracker-map-meta-old"><i/> 24 uur of ouder, of laatst bewaarde positie</span>
-      <span>Posities: Safecube AIS · Kaart: Natural Earth · Tijd: Nederland</span>
-    </div>
+  const mapResults=<>
     <div aria-live="polite">
       {busy&&<p role="status">{fetchMode==='cached_positions'?'Opgeslagen posities laden…':'AIS-posities ophalen bij Safecube…'}</p>}
       {!busy&&!loading&&!hasCandidates&&<p className="tracker-map-empty">Geen containers met de trackingstatus ‘Onderweg’. Haal bij Details eerst de ETA en trackingstatus op.</p>}
@@ -222,5 +207,25 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
         <button type="button" className="secondary tracker-open-details" onClick={()=>onDetails(c.id)} aria-label={'Details '+c.container_number}>Details</button>
       </li>)}</ul>
     </div>}
+  </>;
+  return <section className={compact?"tracker-map-page":"tracker-map-page tracker-map-page-desktop"} aria-labelledby="world-title">
+    {compact
+      ? <><h1 id="world-title" className="tracker-map-sr-title">Wereldkaart</h1>{mobileToolbar&&createPortal(refreshButton,mobileToolbar)}</>
+      : <div className="tracker-map-heading"><h1 id="world-title">Wereldkaart</h1>{refreshButton}</div>}
+    <div className="tracker-map-frame">
+      <div className="tracker-map-canvas" ref={mapNode} role="region" aria-label="Wereldkaart met AIS-scheepsposities"/>
+      <button type="button" className="secondary tracker-map-reset" onClick={toggleOverview}>
+        {wholeWorld?<LocateFixed size={15} aria-hidden="true"/>:<Globe2 size={15} aria-hidden="true"/>}
+        {wholeWorld?'Europa–Azië':'Hele wereld'}
+      </button>
+    </div>
+    <div className="tracker-map-meta">
+      <span><i/> AIS-meting van minder dan 24 uur oud</span><span className="tracker-map-meta-old"><i/> 24 uur of ouder, of laatst bewaarde positie</span>
+      <span>Posities: Safecube AIS · Kaart: Natural Earth · Tijd: Nederland</span>
+    </div>
+    {compact?mapResults:<details className="tracker-map-desktop-positions">
+      <summary>Scheepsposities <span>{ships.length} op kaart · {unavailable.length} zonder positie</span></summary>
+      <div className="tracker-map-panel">{mapResults}</div>
+    </details>}
   </section>;
 }

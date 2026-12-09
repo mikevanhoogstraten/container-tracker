@@ -83,3 +83,22 @@
 
 /* Keep controls clear of the northwestern Europe and Cape approaches. */
 .tracker-map-canvas .leaflet-bottom.leaflet-left { left: 30%; }
+
+/* Desktop layout mockup only. */
+@media(min-width:761px) and (min-height:400px) {
+  .tracker-workspace:has(.tracker-map-page-desktop) {height:100dvh;display:flex;flex-direction:column;}
+  .tracker-workspace:has(.tracker-map-page-desktop) .tracker-topbar {flex:none;}
+  .tracker-workspace:has(.tracker-map-page-desktop) .tracker-footer {display:none;}
+  .tracker-content:has(.tracker-map-page-desktop) {width:100%;flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px;padding-bottom:14px;}
+  .tracker-map-page-desktop {flex:1;min-height:0;display:flex;flex-direction:column;position:relative;}
+  .tracker-map-page-desktop .tracker-map-heading {align-items:center;margin-bottom:12px;}
+  .tracker-map-page-desktop .tracker-map-heading h1 {font-size:clamp(23px,2.1vw,30px);margin:0;}
+  .tracker-map-page-desktop .tracker-map-frame {flex:1;min-height:0;}
+  .tracker-map-page-desktop .tracker-map-canvas {width:100%;height:100%;aspect-ratio:auto;}
+  .tracker-map-page-desktop .tracker-map-meta {gap:4px 12px;margin:8px 0;}
+  .tracker-map-desktop-positions {background:var(--tracker-flat-panel);border-radius:8px;}
+  .tracker-map-desktop-positions summary {position:relative;cursor:pointer;padding:9px 14px;font-size:13px;font-weight:650;}
+  .tracker-map-desktop-positions summary span {margin-left:10px;font-size:12px;font-weight:400;color:var(--muted);}
+  .tracker-map-desktop-positions .tracker-map-panel {position:absolute;z-index:600;inset:auto 0 42px auto;width:min(470px,100%);max-height:min(350px,60dvh);overflow:auto;padding:12px;background:var(--mocha-base);border-radius:10px;box-shadow:0 10px 32px #0007;}
+  .tracker-map-desktop-positions .tracker-map-results:first-child h2 {margin-top:5px;}
+}
