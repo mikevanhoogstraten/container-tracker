@@ -30,7 +30,5 @@
  :root .tracker-flat-dashboard .tracker-search .tracker-hero-action:hover:not(:disabled){background:var(--mocha-mauve)}
  :root .tracker-flat-dashboard .container-dashboard-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,304px),1fr));gap:13px}
  :root .tracker-flat-dashboard div.tracker-empty{background:var(--dashboard-panel);border:0;box-shadow:none;border-radius:8px}
- :root .tracker-flat-dashboard .tracker-pagination button{border:0;background:var(--mocha-surface0)}
- :root .tracker-flat-dashboard .tracker-pagination button:hover:not(:disabled){background:var(--mocha-surface1)}
  :root .tracker-footer{border:0}
 }

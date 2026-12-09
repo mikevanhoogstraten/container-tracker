@@ -37,7 +37,7 @@ article{border-color:var(--line);border-radius:var(--radius);box-shadow:0 2px 6p
 .tracker-workspace{min-width:0}
 .tracker-topbar{min-height:63px;padding:10px clamp(16px,3vw,34px);background:#fff;border-bottom:1px solid var(--line);font-size:13px;font-weight:650;align-items:center}
 .tracker-breadcrumb{color:var(--muted);font-weight:500}
-.tracker-signout,.tracker-hero-action,.tracker-pagination button,.tracker-search button,.tracker-card-footer button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.tracker-signout,.tracker-hero-action,.tracker-search button,.tracker-card-footer button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .tracker-content{max-width:1650px;margin:0 auto;padding:26px clamp(16px,3vw,34px) 36px;min-width:0}
 .tracker-content>h2:first-child{margin-top:0}
 .tracker-content>form.grid{background:#fff;padding:19px;border:1px solid var(--line);border-radius:var(--radius)}
@@ -80,7 +80,6 @@ article{border-color:var(--line);border-radius:var(--radius);box-shadow:0 2px 6p
 .tracker-card-footer{display:flex;gap:7px;margin-top:auto;flex-wrap:wrap}
 .tracker-card-footer button{flex:1;min-height:37px;font-size:12px;padding:8px}
 .tracker-details-button.secondary{background:#e6f0ff;color:#174e94}
-.tracker-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin-top:17px;font-size:13px}
 @media(max-width:1050px){.tracker-layout:not(.tracker-layout-collapsed){grid-template-columns:201px minmax(0,1fr)}}
 @media(max-width:760px){.tracker-layout,.tracker-layout:not(.tracker-layout-collapsed){display:block}.tracker-sidebar{padding:10px 12px;gap:10px}.tracker-sidebar-top,.tracker-layout-collapsed .tracker-sidebar-top{flex-direction:row}.tracker-sidebar-brand,.tracker-layout-collapsed .tracker-sidebar-brand,.tracker-layout-collapsed .tracker-nav-label{display:block}.tracker-sidebar-collapse{display:none}.tracker-sidebar nav{display:flex;gap:5px;overflow-x:auto;padding:3px}.tracker-sidebar nav button,.tracker-layout-collapsed nav button{width:auto;min-height:40px;flex:none;padding:7px 8px;font-size:12px;gap:5px}.tracker-sidebar nav svg{width:15px}.tracker-topbar{min-height:51px}.tracker-content{padding-top:16px}}
 @media(max-width:465px){.tracker-card-actions a,.tracker-card-actions button{min-height:35px}.tracker-login{margin:7vh 13px 20px;padding:25px}.tracker-content input,.tracker-content select,.tracker-login input{font-size:16px}}

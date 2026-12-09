@@ -179,7 +179,7 @@ function App(){
 }
 
 function TrackerApp({session,rep}){
-const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardPage,setDashboardPage]=useState(0),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [articleResetVersion,setArticleResetVersion]=useState(0);
 const [confirmedEta,setConfirmedEta]=useState({});
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
@@ -235,9 +235,14 @@ async function load({quiet=false,isCurrent=()=>true}={}){
     after=cursor;
    }
   }else{
-   const {data,error}=await db.from('containers').select('*,container_suppliers(*,article_lines(*,article_unloading_instructions(instructions)))').order('eta',{ascending:true,nullsFirst:false});
-   if(error)throw error;
-   result.push(...data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>({...a,unloading_instructions:a.article_unloading_instructions?.instructions||''}))}))})));
+   for(let start=0;;start+=size){
+    const {data,error}=await db.from('containers').select('*,container_suppliers(*,article_lines(*,article_unloading_instructions(instructions)))')
+     .order('eta',{ascending:true,nullsFirst:false}).order('id').range(start,start+size-1);
+    if(!relevant())return;
+    if(error||!Array.isArray(data))throw error||new Error('Containers zijn niet beschikbaar.');
+    result.push(...data.map(c=>({...c,container_suppliers:c.container_suppliers.map(s=>({...s,article_lines:s.article_lines.map(a=>({...a,unloading_instructions:a.article_unloading_instructions?.instructions||''}))}))})));
+    if(data.length<size)break;
+   }
   }
   if(!relevant())return;
   const verified=await db.rpc('get_confirmed_eta_checks');
@@ -578,8 +583,6 @@ const dashboardResults=searchTerm?active.filter(c=>{
   }
   return fields.some(value=>String(value??'').toLocaleLowerCase('nl').includes(searchTerm));
 }):active;
-const dashboardPages=Math.max(1,Math.ceil(dashboardResults.length/16));
-const safeDashboardPage=Math.min(dashboardPage,dashboardPages-1);
 const supplierMatches=supplierOptions.filter(x=>(x.supplier_name+' '+x.supplier_code).toLocaleLowerCase('nl').includes(supplierQuery.trim().toLocaleLowerCase('nl'))).slice(0,40);
 const navigation=[...(rep?[['search',Search,'Artikel zoeken']]:[]),['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],['archived',Archive,'Archief'],...(!rep||current?[['detail',ClipboardList,'Details']]:[]),...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[])];
 function renderSupplierArticles(s){
@@ -666,13 +669,13 @@ return <main className="tracker-app-shell">
       {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
       <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1></div>
       <div className="tracker-search">
-       <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?'Zoek op container, B/L, boeking, schip, artikel of order':'Zoek in containers'} value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value);setDashboardPage(0)}}/></div>
-       {dashboardQuery&&<button type="button" className="secondary" onClick={()=>{setDashboardQuery('');setDashboardPage(0)}}><X size={15} aria-hidden="true"/>Wissen</button>}
+       <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?'Zoek op container, B/L, boeking, schip, artikel of order':'Zoek in containers'} value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value)}}/></div>
+       {dashboardQuery&&<button type="button" className="secondary" onClick={()=>{setDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
       </div>
 
       {!loading&&dashboardResults.length===0&&<div className="tracker-empty"><Box size={28} aria-hidden="true"/><h3>{active.length===0?'Geen actieve containers':'Geen containers gevonden'}</h3><p>{active.length===0?'Nieuwe containers verschijnen hier.':'Probeer een ander deel van de naam of het nummer.'}</p></div>}
-      <div className="container-dashboard-grid">{dashboardResults.slice(safeDashboardPage*16,(safeDashboardPage+1)*16).map(dashboardCard)}</div>
-      {dashboardResults.length>16&&<div className="tracker-pagination"><button className="secondary" disabled={safeDashboardPage===0} onClick={()=>setDashboardPage(p=>Math.max(0,p-1))}><ChevronLeft size={16} aria-hidden="true"/>Vorige 16</button><span>Pagina {safeDashboardPage+1} van {dashboardPages}</span><button className="secondary" disabled={(safeDashboardPage+1)>=dashboardPages} onClick={()=>setDashboardPage(p=>p+1)}>Volgende 16<ChevronRight size={16} aria-hidden="true"/></button></div>}</section>
+      <div className="container-dashboard-grid">{dashboardResults.map(dashboardCard)}</div>
+     </section>
     </>}
 {!rep&&view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Na opslaan zoekt Safecube automatisch op containernummer, daarna op B/L en daarna met dezelfde referentie als boekingsnummer. Dit kan Safecube-tegoed gebruiken.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}><label>Containernummer<input required autoCapitalize="characters" autoCorrect="off" value={draft.container_number} onChange={e=>setDraft({...draft,container_number:e.target.value})}/></label><div><label>{trackingReferenceLabel} (optioneel)<input aria-describedby="new-reference-help" type="text" autoCapitalize="characters" autoCorrect="off" maxLength={100} value={draft.bl_number} onChange={e=>setDraft({...draft,bl_number:e.target.value})}/></label><small id="new-reference-help" style={{display:"block",marginTop:5}}>Gebruik het nummer van de rederij, niet de interne referentie van je leverancier of expediteur.</small></div><label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><div className="tracker-create-voyage">
  <p>Schip en voyage (optioneel; het vaarschema is nog niet aangesloten)</p>
