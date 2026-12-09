@@ -601,7 +601,12 @@ async function removeActiveContainer(container){
 }
 function archiveButton(c, archived){return <button type="button" className={archived?'secondary tracker-unloaded-button':'secondary'} disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Gelost':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=visibleDashboardQuery.trim().toLocaleLowerCase('nl');
-const dashboardResults=searchTerm?active.filter(c=>{
+const dashboardByEta=[...active].sort((a,b)=>{
+ const etaA=a.eta||'',etaB=b.eta||'';
+ if(Boolean(etaA)!==Boolean(etaB))return etaA?-1:1;
+ return etaA.localeCompare(etaB)||String(a.container_number).localeCompare(String(b.container_number),'nl');
+});
+const dashboardResults=searchTerm?dashboardByEta.filter(c=>{
   const fields=[c.container_number,c.vessel,...(repDashboard?[c.tracking_snapshot?.vessel]:[c.bl_number])];
   for(const supplier of (c.container_suppliers||[])){
     for(const article of (supplier.article_lines||[])){
@@ -609,7 +614,7 @@ const dashboardResults=searchTerm?active.filter(c=>{
     }
   }
   return fields.some(value=>String(value??'').toLocaleLowerCase('nl').includes(searchTerm));
-}):active;
+}):dashboardByEta;
 const supplierMatches=supplierOptions.filter(x=>(x.supplier_name+' '+x.supplier_code).toLocaleLowerCase('nl').includes(supplierQuery.trim().toLocaleLowerCase('nl'))).slice(0,40);
 const navigation=rep?[
  ['search',Search,'Artikel zoeken'],['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart']
