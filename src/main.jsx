@@ -532,11 +532,12 @@ function EtaSuccessDot({container}){
 function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
 function dashboardCard(c){
  const formatDate=value=>value?new Date(value+'T12:00:00').toLocaleDateString('nl-NL'):'—';
- const brand=identifyCarrier(c);
+ const brand=rep?null:identifyCarrier(c);
+ const articles=rep?(c.container_suppliers||[]).flatMap(s=>s.article_lines||[]):[];
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
    <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
-   <DashboardTrackingActions container={c}/>
+   {!rep&&<DashboardTrackingActions container={c}/>}
   </div>
   <div className="tracker-card-dates">
    <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)} <EtaSuccessDot container={c}/></strong></div>
@@ -544,24 +545,24 @@ function dashboardCard(c){
   </div>
 
   <dl className="tracker-card-meta">
-   <div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>
+   {!rep&&<div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>}
    <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
   </dl>
   <div className="tracker-card-status">
-   <StatusIndicator label="Vrijgegeven" shortLabel="Vrij" checked={!!c.released}/>
-   <StatusIndicator label="Documenten EMQ" shortLabel="EMQ" checked={!!c.documents_emq}/>
+   {!rep&&<><StatusIndicator label="Vrijgegeven" shortLabel="Vrij" checked={!!c.released}/>
+   <StatusIndicator label="Documenten EMQ" shortLabel="EMQ" checked={!!c.documents_emq}/></>}
    <StatusIndicator label="Lossen ingepland" shortLabel="Lossen" checked={!!c.unloading_planned}/>
-   <StatusIndicator label="Controle kostprijs" shortLabel="Kostprijs" checked={!!c.cost_price_checked}/>
+   {!rep&&<StatusIndicator label="Controle kostprijs" shortLabel="Kostprijs" checked={!!c.cost_price_checked}/>}
   </div>
   <div className="tracker-card-suppliers">
-   <small>Leveranciers en artikelen</small>
+   <small>{rep?'Artikelen':'Leveranciers en artikelen'}</small>
    <div>
-    {(c.container_suppliers||[]).length===0?<span className="tracker-supplier-empty">Geen leveranciers</span>:c.container_suppliers.map(s=><div key={s.id} className="tracker-supplier"><strong>{s.supplier_name}</strong>{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
+    {rep?(articles.length===0?<span className="tracker-supplier-empty">Geen artikelen</span>:<div className="tracker-supplier">{articles.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>):(c.container_suppliers||[]).length===0?<span className="tracker-supplier-empty">Geen leveranciers</span>:c.container_suppliers.map(s=><div key={s.id} className="tracker-supplier"><strong>{s.supplier_name}</strong>{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
    </div>
   </div>
   <div className="tracker-card-footer">
-   <button type="button" className="secondary tracker-details-button tracker-open-details" onClick={()=>openDetails(c.id)}>Details <ArrowUpRight size={14} aria-hidden="true"/></button>
-   {archiveButton(c,true)}
+   <button type="button" className="secondary tracker-details-button tracker-open-details" aria-label={rep?'Details '+c.container_number:undefined} onClick={()=>openDetails(c.id)}>Details <ArrowUpRight size={14} aria-hidden="true"/></button>
+   {!rep&&archiveButton(c,true)}
   </div>
  </article>
 }
@@ -577,10 +578,10 @@ async function removeActiveContainer(container){
 function archiveButton(c, archived){return <button type="button" className={archived?'secondary tracker-unloaded-button':'secondary'} disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Gelost':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=dashboardQuery.trim().toLocaleLowerCase('nl');
 const dashboardResults=searchTerm?active.filter(c=>{
-  const fields=[c.container_number,c.bl_number,c.vessel];
+  const fields=[c.container_number,c.vessel,...(rep?[c.tracking_snapshot?.vessel]:[c.bl_number])];
   for(const supplier of (c.container_suppliers||[])){
     for(const article of (supplier.article_lines||[])){
-      fields.push(article.article_number,article.order_number);
+      fields.push(article.article_number);if(!rep)fields.push(article.order_number);
     }
   }
   return fields.some(value=>String(value??'').toLocaleLowerCase('nl').includes(searchTerm));
@@ -630,7 +631,6 @@ const repSearchPage=(rep&&view==='search')||(isRepPreview&&view===REP_START_PREV
 const quietMobileSearch=repSearchPage&&!desktop;
 const mobileNav=(rep?['search','dashboard','world-map']:['dashboard','containers','world-map']).map(key=>navigation.find(([id])=>id===key));
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
-const readonlyList=(rows,empty)=>rows.length?rows.map(c=><article key={c.id} className="tracker-rep-result"><div><small>Verwachte aankomst in de haven</small><strong className="tracker-rep-eta">{c.eta?formatTrackerDate(c.eta):'Nog geen ETA'} <EtaSuccessDot container={c}/></strong><p>{port(c)} · {c.container_number}</p></div><button type="button" className="secondary tracker-open-details" aria-label={'Details '+c.container_number} onClick={()=>openDetails(c.id)}>Details</button></article>):<p>{empty}</p>;
 return <main className="tracker-app-shell">
  <header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button>{!quietMobileSearch&&<><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</>}</header>
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
@@ -660,7 +660,6 @@ return <main className="tracker-app-shell">
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {repSearchPage&&<RepresentativeSearch db={db} containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} hasLoadError={Boolean(error)} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
-    {rep&&view==='dashboard'&&<section><div className="tracker-dashboard-heading"><h1>Containerdashboard</h1><button type="button" onClick={()=>changeView('search')}><Search size={16}/> Artikel zoeken</button></div>{readonlyList([...active].sort((a,b)=>(a.eta||'9999').localeCompare(b.eta||'9999')),'Geen actieve containers.')}</section>}
     {(rep||isRepPreview)&&view==='detail'&&(!current?<p>Kies eerst een container.</p>:<section>
      <div className="tracker-dashboard-heading tracker-detail-heading"><h1>{current.container_number}</h1><button type="button" className="secondary" onClick={()=>changeView(origin)}>Terug{origin==='search'||isRepPreview?' naar zoeken':''}</button></div>
      <article><h3>Containerstatus</h3><dl className="tracker-detail-facts"><div><dt>Verwachte aankomst in de haven</dt><dd>{current.eta?formatTrackerDate(current.eta):'Nog geen ETA'}</dd></div><div><dt>Bestemmingshaven</dt><dd>{port(current)}</dd></div><div><dt>Geplande losdatum</dt><dd>{formatTrackerDate(current.unloading_date)}</dd></div></dl></article>
@@ -670,12 +669,12 @@ return <main className="tracker-app-shell">
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><InlineUnloadingNote line={i} save={saveNote}/></div></>
       : <><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></>}</article>)}
     </section>)}
-    {!rep&&view==='dashboard'&&<>
+    {view==='dashboard'&&<>
      <section className="tracker-flat-dashboard" aria-labelledby="tracker-dashboard-title">
       {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
       <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1></div>
       <div className="tracker-search">
-       <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?'Zoek op container, B/L, boeking, schip, artikel of order':'Zoek in containers'} value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value)}}/></div>
+       <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?(rep?'Zoek op container, schip of artikel':'Zoek op container, B/L, boeking, schip, artikel of order'):'Zoek in containers'} value={dashboardQuery} onChange={e=>{setDashboardQuery(e.target.value)}}/></div>
        {dashboardQuery&&<button type="button" className="secondary" onClick={()=>{setDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
       </div>
 
