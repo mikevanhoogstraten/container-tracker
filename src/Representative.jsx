@@ -99,7 +99,7 @@ export function RepresentativeSearch({db,containers,query,setQuery,loading,hasLo
  return <section className={'tracker-rep-search'+(hasQuery?' has-query':'')} aria-label="Artikelen zoeken">
   <div ref={center} className="tracker-rep-search-inner">
    <RepresentativeQuote db={db}/>
-   <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Zoek op artikelnummer" value={query} onChange={e=>setQuery(e.target.value)}/>
+   <div className="tracker-rep-input"><Search size={22} aria-hidden="true"/><input ref={input} type="search" aria-label="Zoek op artikelnummer" autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} placeholder="Gert, hier typen" value={query} onChange={e=>setQuery(e.target.value)}/>
     {query&&<button type="button" className="secondary" aria-label="Zoekopdracht wissen" onClick={()=>{setQuery('');input.current?.focus()}}><X size={18}/></button>}
    </div>
   </div>

@@ -565,7 +565,7 @@ function dashboardCard(c){
   </div>
   <div className="tracker-card-dates">
    <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)} <EtaSuccessDot container={c}/></strong></div>
-   <div><small>Losdatum</small><strong>{formatDate(c.unloading_planned?c.unloading_date:null)}</strong></div>
+   <div><small>Losdatum</small><strong>{formatDate(c.unloading_date)}</strong></div>
   </div>
 
   <dl className="tracker-card-meta">
