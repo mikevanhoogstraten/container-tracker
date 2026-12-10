@@ -548,8 +548,10 @@ function StatusIndicator({label,shortLabel,checked}){return <span title={label+'
 function EtaSuccessDot({container}){
  const check=confirmedEta[container.id];
  const time=formatTrackerTime(check?.attempted_at);
- if(!check||!time||!container.eta||container.eta!==check.eta||container.actual_arrival||container.archived)return null;
- const label='ETA succesvol opgehaald op '+time;
+ if(!check||!time||!container.eta||container.eta!==check.eta||container.archived)return null;
+ const label=container.tracking_snapshot?.status==='DELIVERED'
+  ?'Aankomst bevestigd bij Safecube-controle op '+time+' · laatst getoonde ETA'
+  :'ETA succesvol opgehaald op '+time;
  return <span className="tracker-eta-success-dot" role="img" aria-label={label} title={label}/>;
 }
 function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
