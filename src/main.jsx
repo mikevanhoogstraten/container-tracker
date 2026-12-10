@@ -24,6 +24,8 @@ const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_AN
 const loginSession=url&&key?createLoginSessionStorage(url):null;
 const db=loginSession?createClient(url,key,{auth:{storageKey:loginSession.storageKey,storage:loginSession.storage}}):null;
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
+const BlPreviewPage=React.lazy(()=>import('./BlPreviewPage.jsx'));
+const BL_PREVIEW='bl-preview';
 // Temporary Inkoop-only navigation entry; remove by turning this flag off.
 const REP_START_PREVIEW='rep-start-preview';
 const REP_DASHBOARD_PREVIEW='rep-dashboard-preview';
@@ -197,6 +199,8 @@ const [articleResetVersion,setArticleResetVersion]=useState(0);
 const [confirmedEta,setConfirmedEta]=useState({});
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
 const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
+// The existing server-managed preview permission is assigned to Mike only.
+const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
 const previewRoute=view==='detail'?origin:view;
 const isRepSearchPreview=previewEnabled&&previewRoute===REP_START_PREVIEW;
 const isRepDashboardPreview=dashboardPreviewEnabled&&previewRoute===REP_DASHBOARD_PREVIEW;
@@ -214,10 +218,12 @@ function changeView(next){
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  if(next===REP_DASHBOARD_PREVIEW&&!dashboardPreviewEnabled)return;
+ if(next===BL_PREVIEW&&!blPreviewEnabled)return;
  drawer.current?.close();
  if(next==='detail')setOrigin(rep?'search':'containers');
  setView(next);window.scrollTo(0,0);
 }
+useEffect(()=>{if(view===BL_PREVIEW&&!blPreviewEnabled)setView(rep?'search':'dashboard')},[view,blPreviewEnabled,rep]);
 function openDetails(id){
  if(repDashboard&&!data.some(c=>c.id===id&&!c.archived))return;
  setSelected(id);setOrigin(view);setView('detail');window.scrollTo(0,0);
@@ -625,6 +631,7 @@ const navigation=rep?[
 ]:[
  ['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
+ ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
  ...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[]),
  ...(dashboardPreviewEnabled?[[REP_DASHBOARD_PREVIEW,LayoutDashboard,'Dashboard vertegenwoordigers']]:[])
 ];
@@ -691,6 +698,7 @@ return <main className="tracker-app-shell">
     : <span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span>}<button type="button" className="secondary tracker-signout" onClick={signOut}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&!repSearchPage&&<p role="status">Laden…</p>}
+    {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<p role="status">B/L-proef laden…</p>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}

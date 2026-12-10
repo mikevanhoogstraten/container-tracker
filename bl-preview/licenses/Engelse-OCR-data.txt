@@ -1,0 +1,3 @@
+Tesseract English traineddata, via @tesseract.js-data/eng, 4.0.0_best_int.
+Bron: https://github.com/naptha/tessdata en https://github.com/tesseract-ocr/tessdata_best
+Licentie: Apache License, Version 2.0 (zie Tesseract-core.txt).

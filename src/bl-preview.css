@@ -1,0 +1,6 @@
+.tracker-bl-preview>.tracker-eyebrow{margin-bottom:4px}
+.tracker-bl-preview>p:not(.tracker-eyebrow){color:var(--tracker-muted,#bac2de);max-width:76ch}
+.tracker-bl-modes{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 8px}
+.tracker-bl-modes button{display:inline-flex;align-items:center;gap:7px;padding:8px 10px}
+.tracker-bl-modes button[aria-pressed=true]{color:var(--tracker-accent,#cba6f7);background:var(--tracker-raised-alt,#313244)}
+.tracker-bl-frame{display:block;width:100%;height:clamp(600px,calc(100dvh - 220px),880px);border:0;border-radius:12px;background:#1e1e2e}
