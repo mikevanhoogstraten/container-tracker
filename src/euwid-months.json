@@ -1,0 +1,1262 @@
+{
+  "Brown kraftliner": {
+    "2025-01": {
+      "price": 840.0,
+      "low": 830,
+      "high": 850,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 820.0,
+      "low": 810,
+      "high": 830,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 880.0,
+      "low": 870,
+      "high": 890,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 880.0,
+      "low": 870,
+      "high": 890,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 900.0,
+      "low": 870,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 910.0,
+      "low": 890,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 910.0,
+      "low": 890,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 890.0,
+      "low": 870,
+      "high": 910,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 890.0,
+      "low": 870,
+      "high": 910,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-10": {
+      "price": 885.0,
+      "low": 870,
+      "high": 900,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2025-11": {
+      "price": 885.0,
+      "low": 870,
+      "high": 900,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 885.0,
+      "low": 870,
+      "high": 900,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 860.0,
+      "low": 850,
+      "high": 870,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 860.0,
+      "low": 850,
+      "high": 870,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 860.0,
+      "low": 850,
+      "high": 870,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 890.0,
+      "low": 850,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 920.0,
+      "low": 910,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 950.0,
+      "low": 910,
+      "high": 990,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 980.0,
+      "low": 970,
+      "high": 990,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 980.0,
+      "low": 970,
+      "high": 990,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 1060.0,
+      "low": 1050,
+      "high": 1070,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 1060.0,
+      "low": 1050,
+      "high": 1070,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 1060.0,
+      "low": 1050,
+      "high": 1070,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "White-top kraftliner": {
+    "2025-01": {
+      "price": 1090.0,
+      "low": 1050,
+      "high": 1130,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 1090.0,
+      "low": 1050,
+      "high": 1130,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 1090.0,
+      "low": 1050,
+      "high": 1130,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 1130.0,
+      "low": 1090,
+      "high": 1170,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 1110.0,
+      "low": 1070,
+      "high": 1150,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 1110.0,
+      "low": 1070,
+      "high": 1150,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 1110.0,
+      "low": 1070,
+      "high": 1150,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 1130.0,
+      "low": 1070,
+      "high": 1190,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 1150.0,
+      "low": 1110,
+      "high": 1190,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 1170.0,
+      "low": 1110,
+      "high": 1230,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 1190.0,
+      "low": 1150,
+      "high": 1230,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 1190.0,
+      "low": 1150,
+      "high": 1230,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 1250.0,
+      "low": 1210,
+      "high": 1290,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 1250.0,
+      "low": 1210,
+      "high": 1290,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 1250.0,
+      "low": 1210,
+      "high": 1290,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "Semi-chemical fluting": {
+    "2025-01": {
+      "price": 887.5,
+      "low": 775,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 887.5,
+      "low": 775,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 887.5,
+      "low": 775,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 887.5,
+      "low": 775,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 897.5,
+      "low": 775,
+      "high": 1020,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 897.5,
+      "low": 775,
+      "high": 1020,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 907.5,
+      "low": 795,
+      "high": 1020,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 907.5,
+      "low": 795,
+      "high": 1020,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 897.5,
+      "low": 795,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 897.5,
+      "low": 795,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 897.5,
+      "low": 795,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 897.5,
+      "low": 795,
+      "high": 1000,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 877.5,
+      "low": 775,
+      "high": 980,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 877.5,
+      "low": 775,
+      "high": 980,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 877.5,
+      "low": 775,
+      "high": 980,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 907.5,
+      "low": 775,
+      "high": 1040,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 927.5,
+      "low": 815,
+      "high": 1040,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 927.5,
+      "low": 815,
+      "high": 1040,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 947.5,
+      "low": 815,
+      "high": 1080,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 947.5,
+      "low": 815,
+      "high": 1080,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 947.5,
+      "low": 815,
+      "high": 1080,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 997.5,
+      "low": 855,
+      "high": 1140,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 997.5,
+      "low": 855,
+      "high": 1140,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "Wellenstoff": {
+    "2025-01": {
+      "price": 590.0,
+      "low": 580,
+      "high": 600,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 650.0,
+      "low": 640,
+      "high": 660,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 650.0,
+      "low": 640,
+      "high": 660,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 650.0,
+      "low": 640,
+      "high": 660,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 690.0,
+      "low": 680,
+      "high": 700,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 690.0,
+      "low": 680,
+      "high": 700,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 650.0,
+      "low": 640,
+      "high": 660,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 625.0,
+      "low": 620,
+      "high": 630,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 600.0,
+      "low": 590,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 600.0,
+      "low": 590,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 600.0,
+      "low": 590,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 600.0,
+      "low": 590,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 575.0,
+      "low": 570,
+      "high": 580,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 575.0,
+      "low": 570,
+      "high": 580,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 615.0,
+      "low": 610,
+      "high": 620,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 675.0,
+      "low": 670,
+      "high": 680,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 675.0,
+      "low": 670,
+      "high": 680,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 675.0,
+      "low": 670,
+      "high": 680,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 675.0,
+      "low": 670,
+      "high": 680,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 675.0,
+      "low": 670,
+      "high": 680,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 735.0,
+      "low": 730,
+      "high": 740,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 735.0,
+      "low": 730,
+      "high": 740,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 735.0,
+      "low": 730,
+      "high": 740,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "Testliner 2": {
+    "2025-01": {
+      "price": 620.0,
+      "low": 610,
+      "high": 630,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 680.0,
+      "low": 670,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 680.0,
+      "low": 670,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 680.0,
+      "low": 670,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 720.0,
+      "low": 710,
+      "high": 730,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 720.0,
+      "low": 710,
+      "high": 730,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 680.0,
+      "low": 670,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 655.0,
+      "low": 650,
+      "high": 660,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 630.0,
+      "low": 620,
+      "high": 640,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 630.0,
+      "low": 620,
+      "high": 640,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 630.0,
+      "low": 620,
+      "high": 640,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 630.0,
+      "low": 620,
+      "high": 640,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 605.0,
+      "low": 600,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 605.0,
+      "low": 600,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 645.0,
+      "low": 640,
+      "high": 650,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 705.0,
+      "low": 700,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 705.0,
+      "low": 700,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 705.0,
+      "low": 700,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 705.0,
+      "low": 700,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 705.0,
+      "low": 700,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 765.0,
+      "low": 760,
+      "high": 770,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 765.0,
+      "low": 760,
+      "high": 770,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 765.0,
+      "low": 760,
+      "high": 770,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "Testliner 3": {
+    "2025-01": {
+      "price": 600.0,
+      "low": 590,
+      "high": 610,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 660.0,
+      "low": 650,
+      "high": 670,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 660.0,
+      "low": 650,
+      "high": 670,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 660.0,
+      "low": 650,
+      "high": 670,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 700.0,
+      "low": 690,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-06": {
+      "price": 700.0,
+      "low": 690,
+      "high": 710,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 660.0,
+      "low": 650,
+      "high": 670,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 635.0,
+      "low": 630,
+      "high": 640,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 610.0,
+      "low": 600,
+      "high": 620,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 610.0,
+      "low": 600,
+      "high": 620,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 610.0,
+      "low": 600,
+      "high": 620,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 610.0,
+      "low": 600,
+      "high": 620,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 585.0,
+      "low": 580,
+      "high": 590,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 585.0,
+      "low": 580,
+      "high": 590,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 625.0,
+      "low": 620,
+      "high": 630,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 685.0,
+      "low": 680,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 685.0,
+      "low": 680,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 685.0,
+      "low": 680,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 685.0,
+      "low": 680,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 685.0,
+      "low": 680,
+      "high": 690,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 745.0,
+      "low": 740,
+      "high": 750,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 745.0,
+      "low": 740,
+      "high": 750,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 745.0,
+      "low": 740,
+      "high": 750,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "White-top testliner": {
+    "2025-01": {
+      "price": 777.5,
+      "low": 770,
+      "high": 785,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 777.5,
+      "low": 770,
+      "high": 785,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 837.5,
+      "low": 830,
+      "high": 845,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 837.5,
+      "low": 830,
+      "high": 845,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 857.5,
+      "low": 830,
+      "high": 885,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 837.5,
+      "low": 830,
+      "high": 845,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 837.5,
+      "low": 830,
+      "high": 845,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 807.5,
+      "low": 790,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 777.5,
+      "low": 770,
+      "high": 785,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 777.5,
+      "low": 770,
+      "high": 785,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 777.5,
+      "low": 770,
+      "high": 785,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 817.5,
+      "low": 810,
+      "high": 825,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 857.5,
+      "low": 850,
+      "high": 865,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 857.5,
+      "low": 850,
+      "high": 865,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 857.5,
+      "low": 850,
+      "high": 865,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "GC2": {
+    "2025-01": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 1257.5,
+      "low": 1240,
+      "high": 1275,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 1237.5,
+      "low": 1220,
+      "high": 1255,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 1237.5,
+      "low": 1220,
+      "high": 1255,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 1212.5,
+      "low": 1200,
+      "high": 1225,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 1212.5,
+      "low": 1200,
+      "high": 1225,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 1212.5,
+      "low": 1200,
+      "high": 1225,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 1157.5,
+      "low": 1140,
+      "high": 1175,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 1157.5,
+      "low": 1140,
+      "high": 1175,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 1157.5,
+      "low": 1140,
+      "high": 1175,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 1172.5,
+      "low": 1140,
+      "high": 1205,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 1172.5,
+      "low": 1140,
+      "high": 1205,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 1172.5,
+      "low": 1140,
+      "high": 1205,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 1167.5,
+      "low": 1140,
+      "high": 1195,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 1167.5,
+      "low": 1140,
+      "high": 1195,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 1167.5,
+      "low": 1140,
+      "high": 1195,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 1167.5,
+      "low": 1140,
+      "high": 1195,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 1167.5,
+      "low": 1140,
+      "high": 1195,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  },
+  "GD2": {
+    "2025-01": {
+      "price": 900.0,
+      "low": 850,
+      "high": 950,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-february-2025pdf.pdf"
+    },
+    "2025-02": {
+      "price": 900.0,
+      "low": 870,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-03": {
+      "price": 900.0,
+      "low": 870,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-march-2025.pdf"
+    },
+    "2025-04": {
+      "price": 925.0,
+      "low": 890,
+      "high": 960,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-may-2025.pdf"
+    },
+    "2025-05": {
+      "price": 925.0,
+      "low": 890,
+      "high": 960,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid%20statistieken/2025/Germany/euwid-price-watch-germany-june-2025.pdf"
+    },
+    "2025-06": {
+      "price": 925.0,
+      "low": 890,
+      "high": 960,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-july-2025.pdf"
+    },
+    "2025-07": {
+      "price": 925.0,
+      "low": 890,
+      "high": 960,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-august-2025.pdf"
+    },
+    "2025-08": {
+      "price": 925.0,
+      "low": 890,
+      "high": 960,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-september-2025.pdf"
+    },
+    "2025-09": {
+      "price": 925.0,
+      "low": 890,
+      "high": 960,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-10": {
+      "price": 900.0,
+      "low": 870,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-october-2025.pdf"
+    },
+    "2025-11": {
+      "price": 900.0,
+      "low": 870,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2025/Germany/euwid-price-watch-germany-december-2025.pdf"
+    },
+    "2025-12": {
+      "price": 900.0,
+      "low": 870,
+      "high": 930,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-january-2026.pdf"
+    },
+    "2026-01": {
+      "price": 875.0,
+      "low": 850,
+      "high": 900,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-february-2026pdf.pdf"
+    },
+    "2026-02": {
+      "price": 875.0,
+      "low": 850,
+      "high": 900,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-march-2026-pdf.pdf"
+    },
+    "2026-03": {
+      "price": 875.0,
+      "low": 850,
+      "high": 900,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-april-2026pdf.pdf"
+    },
+    "2026-04": {
+      "price": 905.0,
+      "low": 870,
+      "high": 940,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/euwid-price-watch-germany-may-2026pdf.pdf"
+    },
+    "2026-05": {
+      "price": 905.0,
+      "low": 870,
+      "high": 940,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-june-2026pdf.pdf"
+    },
+    "2026-06": {
+      "price": 905.0,
+      "low": 870,
+      "high": 940,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-gremany-july-2026.pdf"
+    },
+    "2026-07": {
+      "price": 905.0,
+      "low": 870,
+      "high": 940,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euiwd-price-watch-germany-august-2026.pdf"
+    },
+    "2026-08": {
+      "price": 905.0,
+      "low": 870,
+      "high": 940,
+      "source": "https://empha.eu/uploads/Bestanden/Euwid statistieken/2026/Germany/euwid-price-watch-germany-september-2026.pdf"
+    },
+    "2026-09": {
+      "price": 905.0,
+      "low": 870,
+      "high": 940,
+      "source": "https://empha.eu/uploads/euwid-october-price-watch-germany.pdf"
+    },
+    "2026-10": {
+      "price": 937.5,
+      "low": 895,
+      "high": 980,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    },
+    "2026-11": {
+      "price": 940.0,
+      "low": 900,
+      "high": 980,
+      "source": "https://empha.eu/uploads/euwid-price-watch-germany-(1).pdf"
+    }
+  }
+}
