@@ -1,0 +1,474 @@
+{
+  "China/2025-01": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        3828,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2025-02": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2776,
+        null
+      ],
+      "count": 3
+    }
+  ],
+  "China/2025-03": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2416,
+        null
+      ],
+      "count": 2
+    }
+  ],
+  "China/2025-04": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2347,
+        null
+      ],
+      "count": 3
+    }
+  ],
+  "China/2025-05": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2124,
+        null
+      ],
+      "count": 2
+    }
+  ],
+  "China/2025-06": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        3204,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "China/2025-07": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        3426,
+        null
+      ],
+      "count": 2
+    }
+  ],
+  "China/2025-08": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2661,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "China/2025-09": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        1735,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "China/2025-10": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        1715,
+        null
+      ],
+      "count": 3
+    }
+  ],
+  "China/2025-11": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2087,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2025-12": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2301,
+        null
+      ],
+      "count": 2
+    }
+  ],
+  "China/2026-01": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2623,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2026-02": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2110,
+        null
+      ],
+      "count": 2
+    }
+  ],
+  "China/2026-03": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2349,
+        null
+      ],
+      "count": 3
+    }
+  ],
+  "China/2026-04": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2327,
+        null
+      ],
+      "count": 3
+    }
+  ],
+  "China/2026-05": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        2554,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2026-06": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        4020,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2026-07": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        4798,
+        null
+      ],
+      "count": 5
+    }
+  ],
+  "China/2026-08": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        4442,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2026-09": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        3800,
+        null
+      ],
+      "count": 4
+    }
+  ],
+  "China/2026-10": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        3515,
+        null
+      ],
+      "count": 5
+    },
+    {
+      "source": "Freightos FBX11",
+      "rates": [
+        null,
+        3428,
+        null
+      ],
+      "count": 2
+    }
+  ],
+  "China/2026-11": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        3525,
+        null
+      ],
+      "count": 4
+    },
+    {
+      "source": "Freightos FBX11",
+      "rates": [
+        null,
+        3420,
+        null
+      ],
+      "count": 4
+    },
+    {
+      "source": "Shipzy SFI",
+      "rates": [
+        3073,
+        4387,
+        4386
+      ],
+      "count": 29
+    }
+  ],
+  "China/2026-12": [
+    {
+      "source": "Drewry WCI",
+      "rates": [
+        null,
+        4119,
+        null
+      ],
+      "count": 2
+    },
+    {
+      "source": "Freightos FBX11",
+      "rates": [
+        null,
+        4071,
+        null
+      ],
+      "count": 1
+    },
+    {
+      "source": "Shipzy SFI",
+      "rates": [
+        3552,
+        5149,
+        5132
+      ],
+      "count": 6
+    }
+  ],
+  "India/2025-01": [
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        2200,
+        2200,
+        2200
+      ],
+      "count": 1
+    }
+  ],
+  "India/2025-02": [
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        2200,
+        2200,
+        2200
+      ],
+      "count": 1
+    }
+  ],
+  "India/2025-03": [
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        2200,
+        2200,
+        2200
+      ],
+      "count": 1
+    }
+  ],
+  "India/2025-06": [
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        1700,
+        1700,
+        1700
+      ],
+      "count": 1
+    }
+  ],
+  "India/2025-12": [
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        1200,
+        1200,
+        1200
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-01": [
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        1500,
+        1500,
+        1500
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-02": [
+    {
+      "source": "Drewry JNPT",
+      "rates": [
+        null,
+        1929,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-03": [
+    {
+      "source": "Drewry JNPT",
+      "rates": [
+        null,
+        2296,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-04": [
+    {
+      "source": "Drewry JNPT",
+      "rates": [
+        null,
+        3132,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-05": [
+    {
+      "source": "Drewry JNPT",
+      "rates": [
+        null,
+        2736,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-06": [
+    {
+      "source": "Drewry JNPT",
+      "rates": [
+        null,
+        2978,
+        null
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-08": [
+    {
+      "source": "Drewry India",
+      "rates": [
+        null,
+        6103,
+        null
+      ],
+      "count": 1
+    },
+    {
+      "source": "MSC Antwerpen",
+      "rates": [
+        4650,
+        4650,
+        4650
+      ],
+      "count": 1
+    }
+  ],
+  "India/2026-11": [
+    {
+      "source": "Shipzy SFI",
+      "rates": [
+        4310,
+        4346,
+        4344
+      ],
+      "count": 29
+    }
+  ],
+  "India/2026-12": [
+    {
+      "source": "Shipzy SFI",
+      "rates": [
+        4360,
+        4353,
+        4344
+      ],
+      "count": 6
+    }
+  ]
+}
