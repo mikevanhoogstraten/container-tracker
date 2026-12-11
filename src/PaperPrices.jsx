@@ -10,7 +10,7 @@ const y = price => 30 + (1200 - price) * 1.4;
 
 export default function PaperPrices() {
   const [month, setMonth] = useState('');
-  const [show, setShow] = useState(true);
+  const [show, setShow] = useState(false);
   const index = month ? (Number(month.slice(0, 4)) - 2025) * 4 + Math.floor((Number(month.slice(5)) - 1) / 3) : -1;
   const baseline = prices[index];
   return <section>
