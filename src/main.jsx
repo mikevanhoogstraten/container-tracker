@@ -26,6 +26,7 @@ const db=loginSession?createClient(url,key,{auth:{storageKey:loginSession.storag
 const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
 const BlPreviewPage=React.lazy(()=>import('./BlPreviewPage.jsx'));
 const CommodityPrices=React.lazy(()=>import('./CommodityPrices.jsx'));
+const PaperPrices=React.lazy(()=>import('./PaperPrices.jsx'));
 const BL_PREVIEW='bl-preview';
 // Temporary Inkoop-only navigation entry; remove by turning this flag off.
 const REP_START_PREVIEW='rep-start-preview';
@@ -632,7 +633,7 @@ const navigation=rep?[
 ]:[
  ['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
- ...(dashboardPreviewEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen']]:[]),
+ ...(dashboardPreviewEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier']]:[]),
  ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
  ...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[]),
  ...(dashboardPreviewEnabled?[[REP_DASHBOARD_PREVIEW,LayoutDashboard,'Dashboard vertegenwoordigers']]:[])
@@ -701,6 +702,7 @@ return <main className="tracker-app-shell">
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&!repSearchPage&&<p role="status">Laden…</p>}
     {dashboardPreviewEnabled&&!rep&&view==='commodity-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><CommodityPrices/></React.Suspense>}
+    {dashboardPreviewEnabled&&!rep&&view==='paper-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><PaperPrices/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<p role="status">B/L-proef laden…</p>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
