@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {monthRange,comparePrices,chartScale,lineSegments} from '../src/price-trends.js';
+const read=name=>JSON.parse(readFileSync(new URL('../src/'+name,import.meta.url)));
+const plastic=read('plastic-months.json'),paper=read('euwid-months.json');
+test('monthly axes contain every month including year boundaries, no future months',()=>{assert.equal(monthRange('2025-01','2026-12').length,24);assert.deepEqual(monthRange('2025-12','2026-01'),['2025-12','2026-01']);});
+test('comparison uses exact selected month; unavailable data stays empty',()=>{const s={'2025-01':{price:100},'2026-11':{price:115}};assert.ok(Math.abs(comparePrices(s,'2025-01','2026-11').change-15)<1e-10);assert.equal(comparePrices(s,'2025-02','2026-11').change,null);assert.equal(comparePrices(s,'2025-01','2026-12').change,null);});
+test('missing months split lines and fine scale accommodates all points',()=>{assert.deepEqual(lineSegments(['a','b','c'],{a:{price:700},c:{price:800}}),[['a'],['c']]);const scale=chartScale([700,800]);assert.ok(scale.min<=700&&scale.max>=800&&scale.step<=25);assert.equal(chartScale([]).step,10);});
+test('EUWID data covers all 23 months for nine materials and each midpoint is correct',()=>{assert.equal(Object.keys(paper).length,9);for(const series of Object.values(paper)){assert.deepEqual(Object.keys(series),monthRange('2025-01','2026-11'));for(const p of Object.values(series)){assert.equal(p.price,(p.low+p.high)/2);assert.ok(p.low<=p.high&&p.low>0&&p.source.startsWith('https://empha.eu/'));}}assert.equal(paper.GC2['2026-11'].price,1167.5);assert.equal(paper.Wellenstoff['2026-11'].price,735);});
+test('AKShare materials and direct observation dates are valid with historical currency conversion',()=>{assert.deepEqual(Object.keys(plastic.materials),['PET','PP','LLDPE','PVC','Propyleen']);for(const [m,types] of Object.entries(plastic.materials)){for(const [kind,series] of Object.entries(types)){assert.equal(Object.keys(series).length,m==='Propyleen'?18:24);for(const [month,p] of Object.entries(series)){assert.ok(p.last.startsWith(month)&&p.last<=plastic.asOf);assert.ok(p.count>0&&p.usd>0&&p.cny/p.usd>6&&p.cny/p.usd<8);if(kind==='spot')assert.ok(p.count<=6);}}}assert.equal(plastic.materials.Propyleen.futures['2025-06'],undefined);});
