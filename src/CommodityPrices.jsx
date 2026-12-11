@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+import FreightTrend from './FreightTrend.jsx';
+
 const prices = [1190, 1180, 1150, 1130, 1090, 1110, 1120];
 const source = 'https://www.metsagroup.com/globalassets/metsa-board/documents/investors/results/2026/q3/metsa-board-january-september-2026-results-presentation.pdf#page=31';
 const quarter = i => 'Q' + (i % 4 + 1) + ' ' + (2025 + Math.floor(i / 4));
@@ -34,5 +36,6 @@ export default function CommodityPrices() {
       <p>Kwartaalpunten uit de gepubliceerde grafiek, afgerond op € 10/ton. Laatste periode: Q3 2026.</p>
       <a href={source} target="_blank" rel="noreferrer">Metsä Board · bronfiguur op pagina 31 (Fastmarkets)</a>
     </>}
+    <FreightTrend />
   </section>;
 }
