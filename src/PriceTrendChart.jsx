@@ -3,9 +3,9 @@ import {monthRange,comparePrices,chartScale,lineSegments} from './price-trends.j
 import './price-trends.css';
 const colors=['#fab387','#f9e2af','#a6e3a1','#94e2d5','#89b4fa','#cba6f7','#f5c2e7','#f38ba8','#74c7ec'];
 const fmt=n=>n==null?'—':n.toLocaleString('nl-NL',{maximumFractionDigits:2});
-export default function PriceTrendChart({series,last,currency,initial,partial=false}){
+export default function PriceTrendChart({series,last,currency,partial=false}){
  const materials=Object.keys(series),months=monthRange('2025-01',last);
- const [selected,setSelected]=useState(initial||materials),[baseline,setBaseline]=useState(''),[hover,setHover]=useState(null);
+ const [selected,setSelected]=useState([]),[baseline,setBaseline]=useState(''),[hover,setHover]=useState(null);
  const active=materials.filter(m=>selected.includes(m));
  const {min,max,step}=chartScale(active.flatMap(m=>Object.values(series[m]).map(p=>p.price).filter(Number.isFinite)));
  const x=i=>70+i*(975-70)/Math.max(1,months.length-1),y=p=>24+304*(max-p)/(max-min);
