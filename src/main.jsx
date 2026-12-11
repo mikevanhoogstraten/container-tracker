@@ -679,6 +679,12 @@ const repSearchPage=(rep&&view==='search')||(isRepPreview&&view===REP_START_PREV
 const quietMobileSearch=repSearchPage&&!desktop;
 const mobileNav=(rep?['search','dashboard','world-map']:['dashboard','containers','world-map']).map(key=>navigation.find(([id])=>id===key));
 const currentView=navigation.find(([id])=>id===view)?.[2]||'Dashboard';
+const splitSidebar=commodityPricesEnabled&&!rep;
+const primarySidebarIds=['dashboard','world-map','containers','archived','detail'];
+const primarySidebar=splitSidebar?primarySidebarIds.map(id=>navigation.find(([key])=>key===id)):navigation;
+const secondarySidebar=splitSidebar?navigation.filter(([id])=>!primarySidebarIds.includes(id)).reverse():[];
+const renderSidebarLink=([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={[REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(k)?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepSearchPreview:k===REP_DASHBOARD_PREVIEW?isRepDashboardPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>;
+
 return <main className="tracker-app-shell">
  <header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button>{!quietMobileSearch&&<><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</>}</header>
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
@@ -697,7 +703,8 @@ return <main className="tracker-app-shell">
     <div className="tracker-sidebar-brand">Container Tracker<small>Inkoop · Logistiek</small></div>
     <button type="button" className="tracker-sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} title={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-label={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-expanded={!sidebarCollapsed}>{sidebarCollapsed?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button>
    </div>
-   <nav aria-label="Hoofdnavigatie">{navigation.map(([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={[REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(k)?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepSearchPreview:k===REP_DASHBOARD_PREVIEW?isRepDashboardPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>)}</nav>
+   <nav aria-label="Hoofdnavigatie" style={splitSidebar?{borderBottom:'1px solid var(--mocha-surface1,#45475a)',paddingBottom:12}:undefined}>{primarySidebar.map(renderSidebarLink)}</nav>
+   {splitSidebar&&<nav aria-label="Overige pagina’s" style={{marginTop:'auto'}}>{secondarySidebar.map(renderSidebarLink)}</nav>}
   </aside>
   <div className="tracker-workspace">
    <header className="tracker-topbar">{desktop
