@@ -27,6 +27,7 @@ const WorldMap=React.lazy(()=>import('./WorldMap.jsx'));
 const BlPreviewPage=React.lazy(()=>import('./BlPreviewPage.jsx'));
 const CommodityPrices=React.lazy(()=>import('./CommodityPrices.jsx'));
 const PaperPrices=React.lazy(()=>import('./PaperPrices.jsx'));
+const FreightTrend=React.lazy(()=>import('./FreightTrend.jsx'));
 const BL_PREVIEW='bl-preview';
 // Temporary Inkoop-only navigation entry; remove by turning this flag off.
 const REP_START_PREVIEW='rep-start-preview';
@@ -153,13 +154,15 @@ function App(){
   db.rpc('get_tracker_role').then(({data,error})=>{
    if(!valid)return;
    setAccess(current=>({id,role:!error&&['inkoop','vertegenwoordiger'].includes(data)?data:null,error:!!error,
-    dashboardPreviewEnabled:!error&&data==='inkoop'&&current?.id===id&&current.dashboardPreviewEnabled===true}));
+    dashboardPreviewEnabled:!error&&data==='inkoop'&&current?.id===id&&current.dashboardPreviewEnabled===true,
+    commodityPricesEnabled:!error&&data==='inkoop'&&current?.id===id&&current.commodityPricesEnabled===true}));
    if(!error&&data==='inkoop'){
     // Fetch fresh admin-managed metadata, including for previously remembered sessions.
     db.auth.getUser(session.access_token).then(({data:{user},error})=>{
      if(valid&&!error&&user?.id===id){
       const dashboardPreviewEnabled=user.app_metadata?.tracker_rep_dashboard_preview===true;
-      setAccess(current=>current?.id===id&&current.role==='inkoop'?{...current,dashboardPreviewEnabled}:current);
+      const commodityPricesEnabled=user.app_metadata?.tracker_commodity_prices===true;
+      setAccess(current=>current?.id===id&&current.role==='inkoop'?{...current,dashboardPreviewEnabled,commodityPricesEnabled}:current);
      }
     }).catch(()=>{});
    }
@@ -192,10 +195,10 @@ function App(){
  if(!access||access.id!==session.user.id)return <main><p role="status">Accountrechten controleren…</p><button className="secondary" onClick={()=>db.auth.signOut()}>Uitloggen</button></main>;
  if(!access.role)return <main className="login tracker-login"><h1>Container Tracker</h1><p role="alert">{access.error?'Accountrechten konden niet worden opgehaald.':'Dit account heeft nog geen toegang. Vraag Inkoop om je account goed te keuren.'}</p>
   {access.error&&<button type="button" onClick={()=>{setAccess(null);setRetry(v=>v+1)}}>Opnieuw proberen</button>} <button type="button" className="secondary" onClick={()=>db.auth.signOut()}>Uitloggen</button></main>;
- return <TrackerApp key={session.user.id+':'+access.role} session={session} rep={access.role==='vertegenwoordiger'} dashboardPreviewEnabled={access.dashboardPreviewEnabled===true}/>;
+ return <TrackerApp key={session.user.id+':'+access.role} session={session} rep={access.role==='vertegenwoordiger'} dashboardPreviewEnabled={access.dashboardPreviewEnabled===true} commodityPricesEnabled={access.commodityPricesEnabled===true}/>;
 }
 
-function TrackerApp({session,rep,dashboardPreviewEnabled}){
+function TrackerApp({session,rep,dashboardPreviewEnabled,commodityPricesEnabled}){
 const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':location.hash==='#loas'?'loas':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [articleResetVersion,setArticleResetVersion]=useState(0);
 const [confirmedEta,setConfirmedEta]=useState({});
@@ -221,6 +224,7 @@ function changeView(next){
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  if(next===REP_DASHBOARD_PREVIEW&&!dashboardPreviewEnabled)return;
  if(next===BL_PREVIEW&&!blPreviewEnabled)return;
+ if(['commodity-prices','paper-prices','freight-prices'].includes(next)&&(!commodityPricesEnabled||rep))return;
  drawer.current?.close();
  if(next==='detail')setOrigin(rep?'search':'containers');
  setView(next);window.scrollTo(0,0);
@@ -633,7 +637,7 @@ const navigation=rep?[
 ]:[
  ['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
- ...(dashboardPreviewEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier']]:[]),
+ ...(commodityPricesEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier'],['freight-prices',Box,'Containerprijzen']]:[]),
  ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
  ...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[]),
  ...(dashboardPreviewEnabled?[[REP_DASHBOARD_PREVIEW,LayoutDashboard,'Dashboard vertegenwoordigers']]:[])
@@ -701,8 +705,9 @@ return <main className="tracker-app-shell">
     : <span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span>}<button type="button" className="secondary tracker-signout" onClick={signOut}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
     {error&&<p className="error" role="alert">{error}</p>}{loading&&!repSearchPage&&<p role="status">Laden…</p>}
-    {dashboardPreviewEnabled&&!rep&&view==='commodity-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><CommodityPrices/></React.Suspense>}
-    {dashboardPreviewEnabled&&!rep&&view==='paper-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><PaperPrices/></React.Suspense>}
+    {commodityPricesEnabled&&!rep&&view==='commodity-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><CommodityPrices/></React.Suspense>}
+    {commodityPricesEnabled&&!rep&&view==='paper-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><PaperPrices/></React.Suspense>}
+    {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><FreightTrend/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<p role="status">B/L-proef laden…</p>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
