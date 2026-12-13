@@ -12,9 +12,9 @@ export function safecubeSlot(call: (cooldown:boolean) => PromiseLike<RpcReply>):
 }
 
 export function pacedSafecubeFetch(slot:Slot,opts:{
- request?:typeof fetch; signal?:AbortSignal; budgetMs?:number; now?:()=>number; wait?:(ms:number)=>Promise<void>;
+ request?:typeof fetch; signal?:AbortSignal; budgetMs?:number; shipmentTimeoutMs?:number; now?:()=>number; wait?:(ms:number)=>Promise<void>;
 }={}): typeof fetch {
- const {request=fetch,signal:caller,budgetMs=42000,now=()=>performance.now(),wait=sleep}=opts;
+ const {request=fetch,signal:caller,budgetMs=42000,shipmentTimeoutMs=10000,now=()=>performance.now(),wait=sleep}=opts;
  const deadline=now()+budgetMs;
  async function pause(ms:number,signals:AbortSignal[]){
   const signal=signals.length?AbortSignal.any(signals):null;
@@ -45,7 +45,7 @@ export function pacedSafecubeFetch(slot:Slot,opts:{
     if(now()+ms+35>=deadline)throw new Error("Safecube wait budget expired");
     await pause(ms+35,signals);
    }
-   const upstreamMs=url.pathname.includes("/consumption/")?3000:10000;
+   const upstreamMs=url.pathname.includes("/consumption/")?3000:url.pathname.endsWith("/shipment")?shipmentTimeoutMs:10000;
    const callTimeout=AbortSignal.timeout(Math.max(1,Math.min(upstreamMs,Math.floor(deadline-now()))));
    return request(input,{...init,redirect:"error",signal:AbortSignal.any([...signals,callTimeout])});
   }

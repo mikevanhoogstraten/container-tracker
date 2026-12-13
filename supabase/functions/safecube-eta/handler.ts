@@ -30,7 +30,7 @@ export async function handleEta(req:Request,scheduled=false){
   if(approved.error||approved.data!==true)return reply({message:"Forbidden"},403);
  }
  let body:any;try{body=await req.json();}catch{return reply({message:"Invalid request"},400);}
- const paced=(admin:any)=>pacedSafecubeFetch(safecubeSlot(p=>admin.rpc("safecube_request_slot",{p_cooldown:p})),{signal:req.signal});
+ const paced=(admin:any)=>pacedSafecubeFetch(safecubeSlot(p=>admin.rpc("safecube_request_slot",{p_cooldown:p})),{signal:req.signal,budgetMs:55000,shipmentTimeoutMs:25000});
  if(scheduled){
   if(body?.action==="probe")return Deno.env.get("SAFECUBE_API_KEY")?.trim()?reply({ready:true}):reply({ready:false},503);
   if(body?.action!=="scheduled_eta")return reply({message:"Invalid scheduled action"},400);
@@ -91,9 +91,10 @@ export async function handleEta(req:Request,scheduled=false){
   const suffix=attempted.includes("BK")?" Ook gezocht op B/L- en boekingsnummer."
    :attempted.includes("BL")?" Ook gezocht op B/L-nummer."
    :mayLookUpReference&&!usableReference?" Vul het B/L- of boekingsnummer van de rederij in om ook daarop te zoeken.":"";
-  const failed=reason.startsWith("HTTP")||reason==="request_failed";
+  const failed=reason.startsWith("HTTP")||reason==="request_failed"||reason==="timeout";
   const statusText=reason==="already_arrived"?"Safecube meldt dat de zending al is aangekomen."
    :reason.startsWith("HTTP")?"Safecube gaf geen bruikbaar resultaat ("+reason+")."
+   :reason==="timeout"?"Safecube reageerde niet op tijd. De bestaande ETA blijft staan."
    :reason==="request_failed"?"De Safecube-aanvraag kon niet worden afgerond."
    :"Safecube vond geen ETA voor deze container.";
   const eta=tracking?.eta;

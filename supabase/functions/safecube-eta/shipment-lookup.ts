@@ -67,7 +67,7 @@ export async function lookupEta(input:{container:string; reference?:string|null;
     else if(type==="BL"&&response.status===400){result={tracking:null,reason:"format_not_accepted",retry:true};}
     else{result={tracking:null,reason:"HTTP "+response.status,retry:false};}
    }else result=parseShipment(await response.json(),input.container,number,type);
-  }catch{result={tracking:null,reason:"request_failed",retry:false};}
+  }catch(error){result={tracking:null,reason:error instanceof Error&&error.name==="TimeoutError"?"timeout":"request_failed",retry:false};}
   reason=result.reason;
   if(type==="CT")mayLookUpReference=result.retry;
   if(result.tracking?.eta||(!tracking&&result.tracking)||reason==="already_arrived")tracking=result.tracking;
