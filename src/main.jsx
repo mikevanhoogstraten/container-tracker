@@ -586,6 +586,9 @@ function dashboardCard(c){
  const brand=repDashboard?carrierBrand({carrier_override:c.carrier_override,
    tracking_snapshot:{carrier:c.tracking_snapshot?.carrier,carrier_code:c.tracking_snapshot?.carrier_code}},CARRIERS,SCAC):identifyCarrier(c);
  const groups=(c.container_suppliers||[]).filter(s=>!repDashboard||s.article_lines?.length);
+ const cartons=c.total_cartons;
+ const cartonLabel=!repDashboard&&Number.isSafeInteger(cartons)&&cartons>=0
+   ? cartons.toLocaleString('nl-NL')+(cartons===1?' doos':' dozen') : null;
 
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
@@ -601,11 +604,12 @@ function dashboardCard(c){
    {repDashboard?<div><dt>Haven</dt><dd title={port(c)}>{port(c)}</dd></div>:<div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>}
    <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
   </dl>
-  <div className="tracker-card-status">
+  <div className={'tracker-card-status'+(cartonLabel?' tracker-card-status-with-cartons':'')}>
    {!repDashboard&&<><StatusIndicator label="Vrijgegeven" shortLabel="Vrij" checked={!!c.released}/>
    <StatusIndicator label="Documenten EMQ" shortLabel="EMQ" checked={!!c.documents_emq}/></>}
    <StatusIndicator label="Lossen ingepland" shortLabel="Lossen" checked={!!c.unloading_planned}/>
    {!repDashboard&&<StatusIndicator label="Controle kostprijs" shortLabel="Kostprijs" checked={!!c.cost_price_checked}/>}
+   {cartonLabel&&<span className="tracker-card-cartons" title="Totaal aantal dozen">{cartonLabel}</span>}
   </div>
   <div className="tracker-card-suppliers">
    <small>{repDashboard?'Artikelen':'Leveranciers en artikelen'}</small>

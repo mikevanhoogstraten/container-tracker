@@ -335,3 +335,34 @@
 }
 /* A green dot means we fetched a date, not that the shipment was confirmed. */
 :root body .tracker-eta-one-source{display:inline-block;margin-left:5px;font-size:10px;font-weight:600;letter-spacing:0;color:var(--mocha-subtext0);text-transform:none;white-space:nowrap;vertical-align:baseline}
+
+/* Saved carton count is inline with the checks; an empty count adds no element. */
+:root body .tracker-card-status.tracker-card-status-with-cartons {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+:root body .tracker-card-status > .tracker-card-cartons {
+  margin-inline-start: auto;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-size: clamp(10px, 3.4cqi, 12px) !important;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--mocha-text, #cdd6f4);
+}
+@container (max-width: 290px) {
+  :root body .tracker-card-status-with-cartons {
+    column-gap: 3px;
+  }
+  :root body .tracker-card-status-with-cartons > span:not(.tracker-card-cartons) {
+    padding-inline: 4px;
+    gap: 2px !important;
+    font-size: 9.5px !important;
+  }
+  :root body .tracker-card-status-with-cartons .tracker-status-symbol {
+    width: 9px !important;
+  }
+}
