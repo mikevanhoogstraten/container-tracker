@@ -1,3 +1,4 @@
+import {compareDashboardContainers} from './dashboard-order.js';
 import {aisCacheKey,writeAisCache} from './ais-cache.js';
 import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 import CarrierBrand,{CarrierCardMark} from './CarrierBrand.jsx';
@@ -624,11 +625,7 @@ async function removeActiveContainer(container){
 }
 function archiveButton(c, archived){return <button type="button" className={archived?'secondary tracker-unloaded-button':'secondary'} disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Gelost':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=visibleDashboardQuery.trim().toLocaleLowerCase('nl');
-const dashboardByEta=[...active].sort((a,b)=>{
- const etaA=a.eta||'',etaB=b.eta||'';
- if(Boolean(etaA)!==Boolean(etaB))return etaA?-1:1;
- return etaA.localeCompare(etaB)||String(a.container_number).localeCompare(String(b.container_number),'nl');
-});
+const dashboardByEta=[...active].sort(compareDashboardContainers);
 const dashboardResults=searchTerm?dashboardByEta.filter(c=>{
   const fields=[c.container_number,c.vessel,...(repDashboard?[c.tracking_snapshot?.vessel]:[c.bl_number])];
   for(const supplier of (c.container_suppliers||[])){
