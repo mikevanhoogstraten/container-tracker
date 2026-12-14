@@ -125,7 +125,7 @@ function EtaCheckStatus({snapshot,lastCheck,unavailable}){
  const retrieved=formatTrackerTime(result?.retrieved_at),checked=formatTrackerTime(lastCheck?.attempted_at);
  const label=etaLookupLabel(result?.eta_lookup_type||result?.lookup_type);
  const via=result?' · '+(result.source||'Safecube')+(label?' via '+label:''):'';
- const outcomes={schedule_saved:'indicatieve scheeps-ETA gevonden',pending:'controle loopt',no_data:'geen nieuwe ETA gevonden',partial_saved:'trackinggegevens gevonden, maar geen nieuwe ETA',request_failed:'controle mislukt',not_saved:'resultaat niet opgeslagen'};
+ const outcomes={schedule_promoted:'ETA ingevuld via ONE-vaarschema',schedule_saved:'indicatieve scheeps-ETA gevonden',pending:'controle loopt',no_data:'geen nieuwe ETA gevonden',partial_saved:'trackinggegevens gevonden, maar geen nieuwe ETA',request_failed:'controle mislukt',not_saved:'resultaat niet opgeslagen'};
  const checkInfo=checked&&outcomes[lastCheck?.outcome];
  if(!retrieved&&!checkInfo&&!unavailable)return null;
  return <div className="tracker-eta-history" aria-live="polite">
@@ -290,10 +290,11 @@ async function load({quiet=false,isCurrent=()=>true}={}){
    }
   }
   if(!relevant())return;
-  const verified=await db.rpc('get_confirmed_eta_checks');
+  const [verified,shipChecks]=await Promise.all([db.rpc('get_confirmed_eta_checks'),db.rpc('get_one_schedule_eta_checks')]);
   if(!relevant())return;
-  setConfirmedEta(!verified.error&&Array.isArray(verified.data)
-   ?Object.fromEntries(verified.data.map(entry=>[entry.container_id,entry])):{});
+  const shipEntries=!shipChecks.error&&Array.isArray(shipChecks.data)?shipChecks.data.map(r=>[r.container_id,{...r,kind:'one_schedule'}]):[];
+  const confirmedEntries=!verified.error&&Array.isArray(verified.data)?verified.data.map(r=>[r.container_id,r]):[];
+  setConfirmedEta(Object.fromEntries([...shipEntries,...confirmedEntries]));
   setData(result);if(!quiet)setError('');
  }catch(e){if(!quiet&&relevant())setError(e.message||'Containers zijn niet beschikbaar.')}
  finally{if(!quiet&&--foregroundLoads.current===0)setLoading(false)}
@@ -569,10 +570,12 @@ function EtaSuccessDot({container}){
  const check=confirmedEta[container.id];
  const time=formatTrackerTime(check?.attempted_at);
  if(!check||!time||!container.eta||container.eta!==check.eta||container.archived)return null;
- const label=container.tracking_snapshot?.status==='DELIVERED'
+ const viaSchedule=check.kind==='one_schedule';
+ const label=viaSchedule?'ETA opgehaald via ONE-vaarschema op '+time+' · niet bevestigd op containerniveau':container.tracking_snapshot?.status==='DELIVERED'
   ?'Aankomst bevestigd via '+(container.tracking_snapshot?.source||'Safecube')+' op '+time+' · laatst getoonde ETA'
   :'ETA succesvol opgehaald op '+time;
- return <span className="tracker-eta-success-dot" role="img" aria-label={label} title={label}/>;
+ return <><span className="tracker-eta-success-dot" role="img" aria-label={label} title={label}/>
+  {viaSchedule&&<small className="tracker-eta-one-source" title={label}>ONE-vaarschema</small>}</>;
 }
 function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
 function dashboardCard(c){
@@ -747,7 +750,7 @@ return <main className="tracker-app-shell">
       <div className="container-dashboard-grid">{dashboardResults.map(dashboardCard)}</div>
      </section>
     </>}
-{!rep&&view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Na opslaan zoekt Tracking One op containernummer. Vindt die geen bruikbare ETA, dan zoekt Safecube ook op B/L of boekingsnummer. Dit kan tegoed gebruiken.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}><label>Containernummer<input required autoCapitalize="characters" autoCorrect="off" value={draft.container_number} onChange={e=>setDraft({...draft,container_number:e.target.value})}/></label><div><label>{trackingReferenceLabel} (optioneel)<input aria-describedby="new-reference-help" type="text" autoCapitalize="characters" autoCorrect="off" maxLength={100} value={draft.bl_number} onChange={e=>setDraft({...draft,bl_number:e.target.value})}/></label><small id="new-reference-help" style={{display:"block",marginTop:5}}>Gebruik het nummer van de rederij, niet de interne referentie van je leverancier of expediteur.</small></div><label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><div className="tracker-create-voyage">
+{!rep&&view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Na opslaan zoekt Tracking One op containernummer, B/L en boekingsnummer. Zo nodig volgt het vaarschema, daarna Safecube. Dit kan tegoed gebruiken.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}><label>Containernummer<input required autoCapitalize="characters" autoCorrect="off" value={draft.container_number} onChange={e=>setDraft({...draft,container_number:e.target.value})}/></label><div><label>{trackingReferenceLabel} (optioneel)<input aria-describedby="new-reference-help" type="text" autoCapitalize="characters" autoCorrect="off" maxLength={100} value={draft.bl_number} onChange={e=>setDraft({...draft,bl_number:e.target.value})}/></label><small id="new-reference-help" style={{display:"block",marginTop:5}}>Gebruik het nummer van de rederij, niet de interne referentie van je leverancier of expediteur.</small></div><label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><div className="tracker-create-voyage">
  <p>Schip en voyage (optioneel; het vaarschema is nog niet aangesloten)</p>
  <div className="grid">
   <label>Scheepsnaam<input type="text" maxLength={150} value={draft.vessel} onChange={e=>setDraft({...draft,vessel:e.target.value})}/></label>
@@ -768,7 +771,7 @@ return <main className="tracker-app-shell">
    <div><dt>{trackingReferenceLabel}</dt><dd>{current.bl_number||'—'}</dd></div>
   </dl>
   <EtaCheckStatus snapshot={current.tracking_snapshot} lastCheck={etaChecks[current.id]?.check} unavailable={etaChecks[current.id]?.unavailable}/>
-  {voyageEstimate&&<div className="tracker-voyage-estimate"><strong>Indicatieve scheeps-ETA: {formatTrackerDate(voyageEstimate.eta)}</strong><p>{voyageEstimate.port} · voyage {voyageEstimate.voyage} · {voyageEstimate.source}. Geen bevestigde container-ETA.</p>{voyageEstimate.match_type==='direction_change'&&<p><b>Ander voyage bij de loshaven:</b> ingevoerd {voyageEstimate.input_voyage}, vaarschema {voyageEstimate.voyage}. Controleer dit bij de expediteur.</p>}<small>Gecontroleerd: {formatTrackerTime(voyageEstimate.checked_at)}{Date.now()-Date.parse(voyageEstimate.checked_at)>=86400000?' · Opnieuw controleren':''}</small></div>}
+  {voyageEstimate&&<div className="tracker-voyage-estimate"><strong>Indicatieve scheeps-ETA: {formatTrackerDate(voyageEstimate.eta)}</strong><p>{voyageEstimate.port}{voyageEstimate.voyage?' · voyage '+voyageEstimate.voyage:''} · {voyageEstimate.source}. Geen bevestigde container-ETA.</p>{voyageEstimate.match_type==='direction_change'&&<p><b>Ander voyage bij de loshaven:</b> ingevoerd {voyageEstimate.input_voyage}, vaarschema {voyageEstimate.voyage}. Controleer dit bij de expediteur.</p>}<small>Gecontroleerd: {formatTrackerTime(voyageEstimate.checked_at)}{Date.now()-Date.parse(voyageEstimate.checked_at)>=86400000?' · Opnieuw controleren':''}</small></div>}
   {etaRetryNotice?.id===current.id&&<p role="status">{etaRetryNotice.text}</p>}
   <div className="tracker-detail-checks">
    {[['released','Vrijgegeven'],['documents_emq','Documenten bij EMQ'],['unloading_planned','Lossen ingepland'],['cost_price_checked','Controle kostprijs']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={!!current[k]} onChange={e=>act(update('containers',current.id,{[k]:e.target.checked}))}/>{l}</label>)}

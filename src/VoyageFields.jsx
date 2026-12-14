@@ -9,8 +9,11 @@ export function currentVoyageSchedule(c){
  const port=c.discharge_port_code||c.tracking_snapshot?.pod_code;
  const carrier=c.carrier_override?.startsWith('SCAC:')?c.carrier_override.slice(5):
    ({MSC:'MSCU',MAERSK:'MAEU',CMACGM:'CMDU',HAPAG:'HLCU',OOCL:'OOLU',COSCO:'COSU',EVERGREEN:'EGLV',ONE:'ONEY',YANGMING:'YMLU',HMM:'HDMU',ZIM:'ZIMU',PIL:'PCIU',WANHAI:'WHLC'})[c.carrier_override]||c.tracking_snapshot?.carrier_code;
- return sameShip(vessel,result.vessel)&&normalize(c.voyage_number)===normalize(result.input_voyage||result.voyage)
-   &&normalize(port)===normalize(result.port_code)&&normalize(carrier)===normalize(result.carrier_code)?result:null;
+ const oneShip=normalize(vessel).startsWith('ONE ')&&normalize(result.carrier_code)==='ONEY';
+ const recordedTrip=Object.hasOwn(result,'input_voyage')?result.input_voyage:result.voyage;
+ const selectedPort=port||(result.match_type==='unique_port_call'||Object.hasOwn(result,'promoted')?'NLRTM':'');
+ return sameShip(vessel,result.vessel)&&normalize(c.voyage_number)===normalize(recordedTrip)
+   &&normalize(selectedPort)===normalize(result.port_code)&&(oneShip||normalize(carrier)===normalize(result.carrier_code))?result:null;
 }
 
 export function VoyageFields({container,onSave}){

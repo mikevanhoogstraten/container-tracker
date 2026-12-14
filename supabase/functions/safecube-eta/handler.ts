@@ -2,7 +2,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {createClient} from "npm:@supabase/supabase-js@2.49.0";
 import {lookupLabel} from "./shipment-lookup.ts";
 import {lookupProviders} from "./tracking-one.ts";
-import {lookupVoyageSchedule} from "./voyage-schedule.ts";
 import {pacedSafecubeFetch,safecubeSlot} from "../_shared/safecube-rate.ts";
 const origin="https://mikevanhoogstraten.github.io";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
@@ -93,7 +92,19 @@ export async function handleEta(req:Request,scheduled=false){
   return {attempted_at:claimTime,outcome};
  };
  try{
-  const {tracking,reason,attempted,usableReference,mayLookUpReference,source}=await lookupProviders({container:n,reference:c.bl_number,port:c.discharge_port_code,primaryKey,backupKey,sealine,signal:req.signal},{backup:()=>paced(admin,primaryKey?39000:55000)});
+  const previous=c.tracking_snapshot;
+  const previousEta=previous?.eta&&previous?.retrieved_at
+    ?{eta:previous.eta,retrieved_at:previous.retrieved_at,lookup_type:previous.eta_lookup_type||previous.lookup_type,source:previous.source||"Safecube"}
+    :previous?.last_eta_result;
+  const hasCarrierEta=Boolean(c.eta&&previousEta?.eta===c.eta&&previousEta.retrieved_at);
+  const primaryShip=c.vessel||previous?.vessel;
+  const {tracking,reason,attempted,usableReference,mayLookUpReference,source,schedule,promoted}=await lookupProviders({
+   container:n,reference:c.bl_number,port:c.discharge_port_code,primaryKey,backupKey,sealine,signal:req.signal,
+   ship:c.actual_arrival||previous?.status==="DELIVERED"?undefined:{
+    vessel:primaryShip,voyage:c.voyage_number,portCode:c.discharge_port_code||previous?.pod_code,
+    carrier:sealine||previous?.carrier_code,
+   },preserveCarrierEta:hasCarrierEta,
+  },{backup:()=>paced(admin,primaryKey?(primaryShip?28000:39000):55000)});
   const suffix=attempted.includes("BK")?" Ook gezocht op B/L- en boekingsnummer."
    :attempted.includes("BL")?" Ook gezocht op B/L-nummer."
    :mayLookUpReference&&!usableReference?" Vul het B/L- of boekingsnummer van de rederij in om ook daarop te zoeken.":"";
@@ -105,49 +116,23 @@ export async function handleEta(req:Request,scheduled=false){
    :source+" vond geen ETA voor deze container.";
   const eta=tracking?.eta;
   const vessel=tracking?.vessel;
-  const previous=c.tracking_snapshot;
-  const previousEta=previous?.eta&&previous?.retrieved_at
-    ?{eta:previous.eta,retrieved_at:previous.retrieved_at,lookup_type:previous.eta_lookup_type||previous.lookup_type,source:previous.source||"Safecube"}
-    :previous?.last_eta_result;
   const patch:Record<string,unknown>={};
   if(tracking){
-   // The map still asks Safecube. Preserve its known exact B/L or booking lookup and vessel hint.
+   // AIS remains independent. Preserve a previously verified Safecube document reference.
    const snapshot=source==="Tracking One"?{
     ...tracking,vessel:previous?.vessel||c.vessel||null,eta_lookup_type:tracking.lookup_type,
     lookup_type:previous?.lookup_type||"CT",lookup_reference:previous?.lookup_reference,
    }:tracking;
    patch.tracking_snapshot=!eta&&previousEta?{...snapshot,last_eta_result:previousEta}:snapshot;
   }
-  // A validated carrier ETA takes precedence over a manually entered ETA.
   if(eta)patch.eta=eta;
   if(source==="Safecube"&&!c.vessel&&vessel)patch.vessel=vessel;
-  if((eta||reason==="already_arrived")&&c.schedule_eta?.source==="Tracking One · vaarschema")patch.schedule_eta=null;
-
-  let scheduleNotice="",foundSchedule=false;
-  // Not a substitute for provider downtime or a confirmed actual arrival.
-  if(!eta&&!failed&&reason!=="already_arrived"&&!c.actual_arrival){
-   // This release only enables Safecube. A later, separately approved release may supply a schedule-provider key.
-   const key=null;
-   const result=await lookupVoyageSchedule({
-    vessel:c.vessel||tracking?.vessel||previous?.vessel,
-    voyage:c.voyage_number,
-    portCode:c.discharge_port_code||tracking?.pod_code||previous?.pod_code,
-    carrier:sealine||tracking?.carrier_code||previous?.carrier_code,
-   },key);
-   if(result.state==="matched"){
-    patch.schedule_eta=result.schedule;
-    foundSchedule=true;
-    scheduleNotice=result.schedule.match_type==="direction_change"
-     ?" Het vaarschema toont voor dit schip aan dezelfde loshaven een ander voyage ("+result.schedule.voyage+" in plaats van "+result.schedule.input_voyage+"). Dit is een scheepsindicatie; controleer welk voyage voor je container geldt."
-     :" Indicatieve scheeps-ETA gevonden voor dit voyage en deze loshaven; dit bevestigt niet dat de container aan boord is.";
-   }else if(result.state==="not_configured"){
-    scheduleNotice=" Er is nog geen automatische vaarschemabron aangesloten.";
-   }else if(result.state==="needs_details"){
-    scheduleNotice=" Vul schip, voyagenummer en loshavencode in bij Transportgegevens en kies de rederij.";
-   }else if(result.state==="no_match"){
-    scheduleNotice=" Geen eenduidige scheeps-ETA gevonden voor dit schip, voyage en deze loshaven.";
-   }else scheduleNotice=" Het vaarschema is tijdelijk niet beschikbaar.";
-  }
+  const foundSchedule=Boolean(schedule&&!eta&&reason!=="already_arrived");
+  if(foundSchedule){
+   patch.schedule_eta={...schedule,promoted};
+   if(promoted)patch.eta=schedule!.eta;
+  }else if((eta||reason==="already_arrived")&&c.schedule_eta?.source==="Tracking One · vaarschema")patch.schedule_eta=null;
+  const scheduleNotice=foundSchedule&&!promoted?" Wel een indicatieve scheeps-ETA gevonden; de container-ETA blijft ongewijzigd.":"";
   if(!Object.keys(patch).length){
    const last_check=await finish(failed?"request_failed":"no_data");
    return reply({last_check,message:statusText+suffix+scheduleNotice});
@@ -156,7 +141,11 @@ export async function handleEta(req:Request,scheduled=false){
   if(scheduled)q=q.is("actual_arrival",null);
   if(tracking?.lookup_type!=="CT"||foundSchedule)q=c.bl_number===null?q.is("bl_number",null):q.eq("bl_number",c.bl_number);
   q=c.carrier_override==null?q.is("carrier_override",null):q.eq("carrier_override",c.carrier_override);
-  if(foundSchedule)q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
+  if(foundSchedule){
+   q=c.eta?q.eq("eta",c.eta):q.is("eta",null);
+   const retrieved=previous?.retrieved_at;
+   q=retrieved?q.eq("tracking_snapshot->>retrieved_at",retrieved):q.is("tracking_snapshot->>retrieved_at",null);
+  }
   if(patch.vessel||foundSchedule)q=c.vessel===null?q.is("vessel",null):q.eq("vessel",c.vessel);
   if(tracking)q=c.discharge_port_code==null?q.is("discharge_port_code",null):q.eq("discharge_port_code",c.discharge_port_code);
   if(foundSchedule){
@@ -166,8 +155,8 @@ export async function handleEta(req:Request,scheduled=false){
   }
   const updated=await q.select("eta,tracking_snapshot,schedule_eta").maybeSingle();
   if(updated.error||!updated.data){const last_check=await finish("not_saved");return reply({last_check,message:"Tracking niet opgeslagen; container mogelijk inmiddels aangepast."});}
-  const last_check=await finish(eta?"saved":foundSchedule?"schedule_saved":failed?"request_failed":"partial_saved");
+  const last_check=await finish(eta?"saved":promoted?"schedule_promoted":foundSchedule?"schedule_saved":failed?"request_failed":"partial_saved");
   return reply({last_check,eta,stored_eta:updated.data.eta,tracking:updated.data.tracking_snapshot,source,
-    message:eta?"ETA opgehaald via "+source+" ("+lookupLabel(tracking!.lookup_type)+").":statusText+suffix+scheduleNotice});
+    message:eta?"ETA opgehaald via "+source+" ("+lookupLabel(tracking!.lookup_type)+").":promoted?"ETA ingevuld via ONE-vaarschema: "+schedule!.eta+". Dit bevestigt niet dat de container aan boord is.":statusText+suffix+scheduleNotice});
  }catch{const last_check=await finish("request_failed");return reply({last_check,message:"ETA-aanvraag mislukt; bestaande gegevens blijven intact."});}
 }

@@ -333,3 +333,5 @@
   color: var(--mocha-crust);
   box-shadow: 0 0 10px color-mix(in srgb, var(--mocha-lavender) 28%, transparent);
 }
+/* A green dot means we fetched a date, not that the shipment was confirmed. */
+:root body .tracker-eta-one-source{display:inline-block;margin-left:5px;font-size:10px;font-weight:600;letter-spacing:0;color:var(--mocha-subtext0);text-transform:none;white-space:nowrap;vertical-align:baseline}
