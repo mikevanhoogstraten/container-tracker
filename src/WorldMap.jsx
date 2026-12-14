@@ -171,11 +171,11 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     markerByKey.current.clear();
     for(const ship of ships){
       const isOld=old(ship);
-      const icon=L.divIcon({className:'tracker-ais-marker'+(isOld?' tracker-ais-marker-old':''),html:shipSvg,iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-19]});
+      const icon=L.divIcon({className:'tracker-ais-marker'+(isOld?' tracker-ais-marker-old':''),html:Number.isFinite(ship.course)?'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate('+ship.course+'deg)"><path fill="currentColor" d="M12 2l8 19-8-4-8 4z"/></svg>':shipSvg,iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-19]});
       const popup=document.createElement('div'), label=document.createElement('strong');
       label.textContent=ship.name;
       const time=document.createElement('div');
-      time.textContent='Laatste AIS-meting: '+clock.format(new Date(ship.observedAt));
+      time.textContent='Laatste AIS-meting: '+clock.format(new Date(ship.observedAt))+' · '+(ship.provider||'Safecube');
       const cargo=document.createElement('div');
       cargo.textContent=ship.containers.map(c=>c.container_number).join(', ');
       popup.append(label,time,cargo);
@@ -217,7 +217,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     <RefreshCw size={16} aria-hidden="true"/>{compact?(busy?'Ophalen…':'Posities'):refreshLabel}</button>;
   const mapResults=<>
     <div aria-live="polite">
-      {busy&&<p role="status">{fetchMode==='cached_positions'?'Opgeslagen posities laden…':'AIS-posities ophalen bij Safecube…'}</p>}
+      {busy&&<p role="status">{fetchMode==='cached_positions'?'Opgeslagen posities laden…':'AIS-posities ophalen…'}</p>}
       {!busy&&!loading&&!hasCandidates&&<p className="tracker-map-empty">Geen containers met de trackingstatus ‘Onderweg’. Haal bij Details eerst de ETA en trackingstatus op.</p>}
       {!busy&&hasCandidates&&results&&!ships.length&&<p className="tracker-map-empty">Er zijn op dit moment geen bevestigde scheepsposities beschikbaar.</p>}
     </div>
@@ -254,7 +254,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       <div className="tracker-map-meta">
        <span><i/> Recente positie</span><span className="tracker-map-meta-old"><i/> Verouderde of opgeslagen positie</span>
       </div>
-      <small className="tracker-map-attribution">Safecube AIS · Natural Earth</small>
+      <small className="tracker-map-attribution">AIS: Tracking One / Safecube · Natural Earth</small>
      </div>
      <aside className="tracker-map-side" aria-label="Schepen en positiegegevens">
       <h2>Schepen</h2>
@@ -265,7 +265,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       </div>
       {(selectedShip||requestedContainer)&&<div className="tracker-map-vessel-detail" aria-live="polite">
        <h3>{selectedShip?.name||requestedContainer?.tracking_snapshot?.vessel||requestedContainer?.vessel||requestedContainer?.container_number}</h3>
-       {selectedShip?<dl><div><dt>Laatste AIS-meting</dt><dd>{clock.format(new Date(selectedShip.observedAt))}</dd></div>
+       {selectedShip?<dl><div><dt>Laatste AIS-meting</dt><dd>{clock.format(new Date(selectedShip.observedAt))}</dd></div><div><dt>AIS-bron</dt><dd>{selectedShip.provider||'Safecube'}</dd></div>
         <div><dt>Scheeps-ETA Rotterdam</dt><dd>{shipEta.length===1?shipEta[0]:'Niet bevestigd'}</dd></div></dl>:
         <p>{busy?'Positie van dit schip ophalen…':!isEligible(requestedContainer)?'Geen bevestigde positie: deze zending staat niet als onderweg geregistreerd.':reason[results?.[requestedContainer.id]?.state]||'Geen bevestigde scheepspositie beschikbaar.'}</p>}
        {selectedShip&&<small>{old(selectedShip)?'Laatst bekende positie · ':''}Scheeps-ETA is geen bevestiging van containeraankomst.</small>}

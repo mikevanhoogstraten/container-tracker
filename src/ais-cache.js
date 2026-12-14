@@ -41,8 +41,8 @@ export function mergeAisResults(candidates,records,previous,now=Date.now()){
   const vesselName=vessel(c);
   const saved=vesselName&&old?.signature===signature&&recent(old.position,now)?old.position:null;
   if(isAisPosition(row)){
-   const {lat,lng,observedAt,vessel,imo,mmsi}=row;
-   const position={state:'position',lat,lng,observedAt,vessel,imo,mmsi};
+   const {lat,lng,observedAt,vessel,imo,mmsi,provider,course}=row;
+   const position={state:'position',lat,lng,observedAt,vessel,imo,mmsi,...(['Tracking One','Safecube'].includes(provider)?{provider}:{}),...(typeof course==='number'&&course>=0&&course<360?{course}:{})};
    if(saved&&Date.parse(saved.observedAt)>Date.parse(observedAt)){
     cache[c.id]={signature,position:saved};
     positions[c.id]={...saved,cached:true};

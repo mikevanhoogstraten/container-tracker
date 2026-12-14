@@ -7,7 +7,7 @@ type Candidate={
  carrier_override?:string|null;discharge_port_code?:string|null;
  tracking_snapshot?:{vessel?:string;carrier_code?:string;lookup_type?:string;lookup_reference?:string;pod_code?:string};
 };
-type Position={lat:number;lng:number;observedAt:string;vessel?:string;imo?:string|null;mmsi?:string|null};
+type Position={lat:number;lng:number;observedAt:string;vessel?:string;imo?:string|null;mmsi?:string|null;provider?:"Tracking One"|"Safecube";course?:number};
 type Result={id:string;state:string;cached?:boolean}&Partial<Position>;
 type Mutation={id:string;signature:string;action:"save"|"forget"|"read";position?:Position};
 type Persist=(rows:Mutation[],checkedAt:string)=>Promise<Array<{container_id:string;signature:string;position:unknown}>>;
@@ -18,7 +18,9 @@ function usable(x:any,now:number):x is Position{
 }
 function pick(p:Position):Position{
  return {lat:p.lat,lng:p.lng,observedAt:p.observedAt,vessel:typeof p.vessel==="string"?p.vessel.slice(0,120):"",
-  imo:typeof p.imo==="string"&&/^\d{7}$/.test(p.imo)?p.imo:null,mmsi:typeof p.mmsi==="string"&&/^\d{9}$/.test(p.mmsi)?p.mmsi:null};
+  imo:typeof p.imo==="string"&&/^\d{7}$/.test(p.imo)?p.imo:null,mmsi:typeof p.mmsi==="string"&&/^\d{9}$/.test(p.mmsi)?p.mmsi:null,
+  ...(p.provider==="Tracking One"||p.provider==="Safecube"?{provider:p.provider}:{}),
+  ...(typeof p.course==="number"&&p.course>=0&&p.course<360?{course:p.course}:{})};
 }
 async function identity(c:Candidate){
  const s=c.tracking_snapshot, vessel=norm(s?.vessel)||norm(c.vessel);

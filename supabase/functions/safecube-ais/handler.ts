@@ -1,4 +1,5 @@
 import {BATCH_SIZE,collect} from "./positions.ts";
+import {collectTrackingOne} from "./tracking-one-ais.ts";
 import {resolveSharedPositions} from "./shared-cache.ts";
 
 import {pacedSafecubeFetch,safecubeSlot} from "../_shared/safecube-rate.ts";
@@ -57,10 +58,16 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
     const rows=result.data.map(c=>({id:c.id,state:"cache_miss"}));
     return reply({items:await resolve(rows)});
   }
+  const primaryKey=env("TRACKING_ONE_API_KEY")?.trim();
   const apiKey=env("SAFECUBE_API_KEY")?.trim();
-  if(!apiKey) return reply({message:"Safecube nog niet geconfigureerd."},503);
-  const paced=pacedSafecubeFetch(safecubeSlot(p=>admin!.rpc("safecube_request_slot",{p_cooldown:p})),{request:providerFetch,signal:req.signal});
-  const positions=await collect(result.data,apiKey,paced);
+  if(!primaryKey&&!apiKey)return reply({message:"Geen AIS-bron geconfigureerd."},503);
+  const primary=await collectTrackingOne(result.data,primaryKey||"",providerFetch,req.signal,started);
+  const remaining=result.data.filter(c=>!primary.has(c.id));
+  const paced=pacedSafecubeFetch(safecubeSlot(p=>admin!.rpc("safecube_request_slot",{p_cooldown:p})),
+    {request:providerFetch,signal:req.signal,budgetMs:primaryKey?28000:42000});
+  const reserve=remaining.length&&apiKey&&!req.signal.aborted
+    ?await collect(remaining,apiKey,paced):remaining.map(c=>({id:c.id,state:"no_ais"}));
+  const positions=[...Array.from(primary,([id,p])=>({id,...p})),...reserve.map(r=>({...r,...(r.state==="position"?{provider:"Safecube" as const}:{})}))];
   const items=await resolve(positions);
   return reply({items});
  };
