@@ -1,3 +1,4 @@
+import {useBoatLoading} from './DesktopBoat.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {Download,FileText,LockKeyhole,Plus,Upload,X} from 'lucide-react';
 import {LOA_BUCKET,LOA_TEMPLATE,loaFile,formatLoaDate,loaStatus,loaToday,sortLoas} from './loa-documents.js';
@@ -19,6 +20,7 @@ async function fetchAll(db,signal){
 export default function LoaPage({db,carriers}){
  const [rows,setRows]=useState([]),[template,setTemplate]=useState(null),[loadError,setLoadError]=useState(false),[templateError,setTemplateError]=useState(false);
  const [loading,setLoading]=useState(true),[reload,setReload]=useState(0),[notice,setNotice]=useState(null);
+ useBoatLoading(loading);
  const [busy,setBusy]=useState(false),[formError,setFormError]=useState(''),[choice,setChoice]=useState(''),[date,setDate]=useState('');
  const [downloading,setDownloading]=useState(null),[templateBusy,setTemplateBusy]=useState(false);
  const panel=useRef(null),templateInput=useRef(null),fileInput=useRef(null),saving=useRef(false),replacing=useRef(false);

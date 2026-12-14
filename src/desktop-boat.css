@@ -1,0 +1,25 @@
+.tracker-boat-overlay{
+ position:fixed;inset:0;z-index:9000;overflow:hidden;
+ background:rgb(8 8 15 / .56);pointer-events:none;
+}
+.tracker-boat-crossing{
+ position:absolute;top:0;left:0;width:min(250px,25vw);
+ animation:tracker-boat-cross var(--boat-duration) linear both;
+ will-change:transform;
+}
+.tracker-boat-crossing img{
+ display:block;width:100%;height:auto;max-width:none;image-rendering:pixelated;
+ transform:scaleX(var(--boat-direction));
+ filter:drop-shadow(0 3px 8px rgb(0 0 0 / .26));
+}
+.tracker-boat-loading{
+ position:fixed;left:14px;bottom:10px;width:124px;height:auto;z-index:8999;
+ pointer-events:none;image-rendering:pixelated;
+}
+@keyframes tracker-boat-cross{
+ from{transform:translate3d(var(--boat-x0),var(--boat-y0),0)}
+ to{transform:translate3d(var(--boat-x1),var(--boat-y1),0)}
+}
+@media (max-width:760px),(prefers-reduced-motion:reduce){
+ .tracker-boat-overlay,.tracker-boat-loading{display:none!important}
+}

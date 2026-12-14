@@ -1,3 +1,4 @@
+import {useBoatLoading} from './DesktopBoat.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import { Globe2, LocateFixed, RefreshCw, Ship } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -54,6 +55,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
   const hasCandidates=candidates.length>0;
   const cache=useRef({});
   const [response,setResponse]=useState(null),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+ useBoatLoading(busy);
   const [fetchMode,setFetchMode]=useState('cached_positions');
   const consumedRevision=useRef(0),consumedFocus=useRef(null);
   const [autoRefresh]=useState(()=>isMobileAis(window.navigator));
