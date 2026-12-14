@@ -152,5 +152,3 @@
  .tracker-map-page-desktop .tracker-map-side-scroll{min-height:0;overflow:auto;flex:1}
  .tracker-map-page-desktop .tracker-map-vessel-detail{margin:12px 0 0;flex:none}
 }
-.tracker-route-legend{position:absolute;z-index:500;left:8px;top:9px;padding:5px 8px;border-radius:6px;background:#11111be8;color:var(--mocha-lavender);font-size:11px;pointer-events:none}
-.tracker-route-detail{margin-top:10px!important;color:var(--mocha-lavender);font-size:11px!important;line-height:1.4}
