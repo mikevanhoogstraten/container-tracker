@@ -1,5 +1,6 @@
 export type LookupType = "CT" | "BL" | "BK";
-type Tracking = {
+export type Tracking = {
+ source?:"Safecube"|"Tracking One";
  vessel:string|null; carrier:string|null; carrier_code:string|null; pol:string|null; pod:string|null; pod_code:string|null;
  status:string|null; eta:string|null; provider_updated_at:string|null; retrieved_at:string;
  lookup_type:LookupType; lookup_reference?:string;
@@ -44,7 +45,7 @@ export function parseShipment(data:any,container:string,number:string,type:Looku
  return {tracking:usable?tracking:null,reason:actualArrival?"already_arrived":usable?"partial":"no_data",retry:!actualArrival};
 }
 
-export async function lookupEta(input:{container:string; reference?:string|null; apiKey:string; sealine?:string|null},request:typeof fetch=fetch){
+export async function lookupEta(input:{container:string; reference?:string|null; apiKey:string; sealine?:string|null; expectedPort?:string|null},request:typeof fetch=fetch){
  const external=norm(input.reference);
  const usableReference=validReference.test(external);
  const types:LookupType[]=usableReference?["CT","BL","BK"]:["CT"];
@@ -66,7 +67,10 @@ export async function lookupEta(input:{container:string; reference?:string|null;
     if(response.status===404){result={tracking:null,reason:"not_found",retry:true};}
     else if(type==="BL"&&response.status===400){result={tracking:null,reason:"format_not_accepted",retry:true};}
     else{result={tracking:null,reason:"HTTP "+response.status,retry:false};}
-   }else result=parseShipment(await response.json(),input.container,number,type);
+   }else{
+     result=parseShipment(await response.json(),input.container,number,type);
+     if(input.expectedPort&&result.tracking?.pod_code!==input.expectedPort&&(result.tracking?.eta||result.reason==="already_arrived")) result=noMatch;
+    }
   }catch(error){result={tracking:null,reason:error instanceof Error&&error.name==="TimeoutError"?"timeout":"request_failed",retry:false};}
   reason=result.reason;
   if(type==="CT")mayLookUpReference=result.retry;

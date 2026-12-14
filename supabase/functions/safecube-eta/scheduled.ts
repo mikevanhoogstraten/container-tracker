@@ -6,5 +6,5 @@ Deno.serve(async(req)=>{
  const response=await handleEta(req,true);
  if(!response.ok)return Response.json({ok:false},{status:response.status});
  const result=await response.json();
- return Response.json(result.ready===true?{ready:true}:{outcome:result.last_check?.outcome??"skipped"});
+ return Response.json(result.ready===true?{ready:true,primary_ready:result.primary_ready===true,reserve_ready:result.reserve_ready===true}:{outcome:result.last_check?.outcome??"skipped",source:result.source==="Tracking One"||result.source==="Safecube"?result.source:null});
 });
