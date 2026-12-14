@@ -102,3 +102,53 @@
   .tracker-map-desktop-positions .tracker-map-panel {position:absolute;z-index:600;inset:auto 0 42px auto;width:min(470px,100%);max-height:min(350px,60dvh);overflow:auto;padding:12px;background:var(--mocha-base);border-radius:10px;box-shadow:0 10px 32px #0007;}
   .tracker-map-desktop-positions .tracker-map-results:first-child h2 {margin-top:5px;}
 }
+
+/* Map-first Catppuccin Mocha layout. */
+.tracker-map-topline{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;flex:1}
+.tracker-map-topline h1{font-size:clamp(20px,2vw,27px);line-height:1.15;margin:0}
+.tracker-map-topline .tracker-map-refresh,.tracker-map-page .tracker-map-refresh{min-height:36px;color:var(--mocha-lavender)}
+.tracker-map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.tracker-map-page .tracker-map-frame,.tracker-map-page .tracker-map-side{border-radius:8px}
+:root .tracker-map-page .tracker-map-canvas{background:var(--mocha-crust);--tracker-map-land:var(--mocha-surface1);--tracker-map-coast:#565974}
+.tracker-map-side{min-width:0;background:var(--mocha-mantle);padding:16px;overflow-wrap:anywhere}
+.tracker-map-side>h2{font-size:20px;margin:0 0 11px;color:var(--mocha-text)}
+.tracker-map-search{display:block}
+.tracker-map-search input{width:100%;margin:0;min-height:39px}
+.tracker-map-side .tracker-map-results h2{font-size:13px;font-weight:650;color:var(--mocha-subtext0);margin:16px 0 6px}
+.tracker-map-side .tracker-map-results li{padding:9px 10px}
+.tracker-map-side .tracker-map-ship{width:100%;padding:0!important;min-height:32px}
+.tracker-map-ship strong{font-size:13px}
+.tracker-map-side .tracker-map-ship small{font-size:11px;color:var(--mocha-subtext0)}
+:root body .tracker-map-page .tracker-map-results li.tracker-map-selected{background:#39364e}
+.tracker-map-side .tracker-map-results li.tracker-map-selected .tracker-map-ship strong{color:var(--mocha-lavender)}
+.tracker-map-vessel-detail{background:var(--mocha-base);border-radius:7px;padding:12px;margin:12px 0}
+.tracker-map-vessel-detail h3{margin:0 0 10px;font-size:15px;color:var(--mocha-lavender)}
+.tracker-map-vessel-detail dl{margin:0 0 8px;display:grid;gap:7px;font-size:12px}
+.tracker-map-vessel-detail dl div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tracker-map-vessel-detail dt,.tracker-map-vessel-detail small{color:var(--mocha-subtext0)}
+.tracker-map-vessel-detail dd{margin:0}
+.tracker-map-vessel-detail p{margin:0;font-size:13px}
+.tracker-map-page .tracker-map-meta{position:absolute;z-index:500;left:8px;bottom:22px;gap:5px 12px;padding:5px 9px;margin:0;max-width:calc(100% - 65px);background:#11111be8;border-radius:6px;font-size:11px;pointer-events:none}
+.tracker-map-page .tracker-map-meta span:last-child{margin-left:0}
+.tracker-map-page .tracker-map-meta i{background:var(--mocha-green)}
+.tracker-map-page .tracker-map-meta-old i{background:var(--mocha-subtext0)}
+.tracker-map-attribution{position:absolute;bottom:4px;left:13px;z-index:500;color:var(--mocha-subtext0);pointer-events:none;font-size:10px}
+.tracker-map-page .tracker-map-reset{top:9px;bottom:auto;right:9px;min-height:30px;font-size:11px}
+.tracker-map-page .leaflet-control-scale{display:none}
+:root body .tracker-map-page .tracker-ais-marker{background:#11111bd9;color:var(--mocha-green);border:0;box-shadow:none}
+:root body .tracker-map-page .tracker-ais-marker-old{color:var(--mocha-subtext0)}
+:root body .tracker-map-page .tracker-ais-marker.selected{outline:2px solid var(--mocha-lavender);outline-offset:-1px;color:var(--mocha-lavender);background:#262438}
+@media(min-width:761px) and (min-height:400px){
+ .tracker-content:has(.tracker-map-page-desktop){max-width:none;padding:0 12px 12px}
+ .tracker-map-page-desktop .tracker-map-layout{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(215px,24vw,324px)}
+ .tracker-map-page-desktop .tracker-map-side{overflow-y:auto;min-height:0}
+}
+@media(max-width:760px){
+ .tracker-map-side{padding:12px}
+ .tracker-map-page .tracker-map-canvas{aspect-ratio:1.28}
+}
+@media(min-width:761px) and (min-height:400px){
+ .tracker-map-page-desktop .tracker-map-side{display:flex;flex-direction:column;overflow:hidden}
+ .tracker-map-page-desktop .tracker-map-side-scroll{min-height:0;overflow:auto;flex:1}
+ .tracker-map-page-desktop .tracker-map-vessel-detail{margin:12px 0 0;flex:none}
+}

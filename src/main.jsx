@@ -219,6 +219,13 @@ const loadEpoch=useRef(0),foregroundLoads=useRef(0);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
 const drawer=useRef(null);
 const [mapMobileToolbar,setMapMobileToolbar]=useState(null);
+const [mapDesktopToolbar,setMapDesktopToolbar]=useState(null);
+const [mapFocus,setMapFocus]=useState(null);
+const focusSequence=useRef(0);
+function openShipOnMap(container){
+ setMapFocus({id:container.id,token:++focusSequence.current});
+ setView('world-map');window.scrollTo(0,0);
+}
 function changeView(next){
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
@@ -226,6 +233,7 @@ function changeView(next){
  if(next===BL_PREVIEW&&!blPreviewEnabled)return;
  if(['commodity-prices','paper-prices','freight-prices'].includes(next)&&(!commodityPricesEnabled||rep))return;
  drawer.current?.close();
+ setMapFocus(null);
  if(next==='detail')setOrigin(rep?'search':'containers');
  setView(next);window.scrollTo(0,0);
 }
@@ -546,11 +554,10 @@ function CopyVesselName({name,compact=false,iconOnly=false}){
 }
 function DashboardTrackingActions({container,representative=false,brand}){
   const carrier=representative?brand?.key:chosenCarrier(container);
-  const vessel=representative?(container.tracking_snapshot?.vessel||container.vessel):container.vessel;
-  const shipLink=vesselFinderLink(vessel);
+  const vessel=container.tracking_snapshot?.vessel||container.vessel;
   const carrierLink=carrier?TRACKING_URLS[carrier]:null;
   return <div className="tracker-card-actions" aria-label="Tracking en kopieren">
-    {shipLink?<a href={shipLink} target="_blank" rel="noopener noreferrer" title="Open VesselFinder in nieuw tabblad" aria-label="Open VesselFinder">VF</a>:<a role="link" aria-disabled="true" aria-label="VesselFinder niet beschikbaar" title="Vul eerst een bootnaam in">VF</a>}
+    <button type="button" className="tracker-card-map-link" disabled={!String(vessel||'').trim()} title={vessel?'Toon '+vessel+' op de wereldkaart':'Geen schip bekend'} aria-label={vessel?'Toon '+vessel+' op de wereldkaart':'Geen schip bekend'} onClick={()=>openShipOnMap(container)}><Globe2 size={16} aria-hidden="true"/></button>
     {carrierLink?<a href={carrierLink} target="_blank" rel="noopener noreferrer" title={'Track container bij '+CARRIERS[carrier]} aria-label={'Track container bij '+CARRIERS[carrier]}><ExternalLink size={16} aria-hidden="true"/></a>:<a role="link" aria-disabled="true" aria-label="Rederijtracking niet beschikbaar" title={representative?"Rederij niet bevestigd":"Kies eerst een rederij in Details"}><ExternalLink size={16} aria-hidden="true"/></a>}
     <span className="tracker-small-copy"><CopyContainerNumber number={container.container_number} compact iconOnly/></span>
     <span className="tracker-small-copy"><CopyVesselName name={vessel} compact iconOnly/></span>
@@ -707,7 +714,8 @@ return <main className="tracker-app-shell">
    {splitSidebar&&<nav aria-label="Overige pagina’s" style={{marginTop:'auto'}}>{secondarySidebar.map(renderSidebarLink)}</nav>}
   </aside>
   <div className="tracker-workspace">
-   <header className="tracker-topbar">{desktop
+   <header className="tracker-topbar">{desktop&&view==='world-map'
+    ? <div className="tracker-map-topline"><h1 id="world-title">Wereldkaart</h1><div ref={setMapDesktopToolbar}/></div> : desktop
     ? <nav className="tracker-desktop-tabs" aria-label="Snelle navigatie">{mobileNav.map(([id,,label])=><button type="button" key={id} onClick={()=>changeView(id)} aria-current={view===id?'page':undefined}>{label}</button>)}</nav>
     : <span><span className="tracker-breadcrumb">Werkruimte / </span>{currentView}</span>}<button type="button" className="secondary tracker-signout" onClick={signOut}><LogOut size={15} aria-hidden="true"/>Uitloggen</button></header>
    <div className="tracker-content">
@@ -717,7 +725,7 @@ return <main className="tracker-app-shell">
     {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<p>Prijzen laden…</p>}><FreightTrend/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<p role="status">B/L-proef laden…</p>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
-    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar}/></React.Suspense>}
+    {view==='world-map'&&<React.Suspense fallback={<p role="status">Wereldkaart laden…</p>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} desktopToolbar={mapDesktopToolbar} focusRequest={mapFocus}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {repSearchPage&&<RepresentativeSearch db={db} containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} hasLoadError={Boolean(error)} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
     {(rep||isRepPreview)&&view==='detail'&&(!current?<p>Kies eerst een container.</p>:<section>
