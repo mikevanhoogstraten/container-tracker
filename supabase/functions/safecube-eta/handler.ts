@@ -120,13 +120,13 @@ export async function handleEta(req:Request,scheduled=false){
   if(tracking){
    // AIS remains independent. Preserve a previously verified Safecube document reference.
    const snapshot=source==="Tracking One"?{
-    ...tracking,vessel:c.vessel?.trim()||vessel||previous?.vessel||null,eta_lookup_type:tracking.lookup_type,
+    ...tracking,vessel:vessel||c.vessel?.trim()||previous?.vessel||null,eta_lookup_type:tracking.lookup_type,
     lookup_type:previous?.lookup_type||"CT",lookup_reference:previous?.lookup_reference,
    }:tracking;
    patch.tracking_snapshot=!eta&&previousEta?{...snapshot,last_eta_result:previousEta}:snapshot;
   }
   if(eta)patch.eta=eta;
-  if(!c.vessel?.trim()&&vessel)patch.vessel=vessel;
+  if(vessel&&vessel!==c.vessel)patch.vessel=vessel;
   const foundSchedule=Boolean(schedule&&!eta&&reason!=="already_arrived");
   if(foundSchedule){
    patch.schedule_eta={...schedule,promoted};
