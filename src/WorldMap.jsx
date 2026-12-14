@@ -49,7 +49,7 @@ const reason={
 const isEligible=c=>!c.archived&&!c.actual_arrival&&c.tracking_snapshot?.status==='IN_TRANSIT';
 const shipKey=(r,c,mmsiToImo)=>r.imo?'imo:'+r.imo:r.mmsi?(mmsiToImo.get(r.mmsi)||'mmsi:'+r.mmsi):'container:'+c.id;
 
-export default function WorldMap({db,accountId,containers,loading,onDetails,compact=false,mobileToolbar,desktopToolbar,focusRequest}) {
+export default function WorldMap({db,accountId,containers,loading,onDetails,compact=false,mobileToolbar,focusRequest}) {
   const candidates=useMemo(()=>containers.filter(isEligible),[containers]);
   const identity=JSON.stringify(candidates.map(c=>[c.id,candidateSignature(c)]).sort((a,b)=>a[0].localeCompare(b[0])));
   const hasCandidates=candidates.length>0;
@@ -251,8 +251,8 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     </div>}
   </>;
   return <section className={compact?"tracker-map-page":"tracker-map-page tracker-map-page-desktop"} aria-labelledby="world-title">
-    {compact&&<h1 id="world-title" className="tracker-map-sr-title">Wereldkaart</h1>}
-    {(compact?mobileToolbar:desktopToolbar)&&createPortal(refreshButton,compact?mobileToolbar:desktopToolbar)}
+    <h1 id="world-title" className="tracker-map-sr-title">Wereldkaart</h1>
+    {compact&&mobileToolbar&&createPortal(refreshButton,mobileToolbar)}
     <div className="tracker-map-layout">
      <div className="tracker-map-frame">
       <div className="tracker-map-canvas" ref={mapNode} role="region" aria-label="Wereldkaart met AIS-scheepsposities"/>
@@ -266,7 +266,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       <small className="tracker-map-attribution">AIS: Tracking One / Safecube · Natural Earth</small>
      </div>
      <aside className="tracker-map-side" aria-label="Schepen en positiegegevens">
-      <h2>Schepen</h2>
+      {compact?<h2>Schepen</h2>:<div className="tracker-map-side-heading"><h2>Schepen</h2>{refreshButton}</div>}
       <label className="tracker-map-search"><span className="tracker-map-sr-title">Zoek schip of container</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Zoek schip of container"/></label>
       <div className="tracker-map-side-scroll">
        {find&&!visibleShips.length&&!visibleUnavailable.length&&!busy&&<p>Geen schip of container gevonden.</p>}

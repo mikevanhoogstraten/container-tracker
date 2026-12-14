@@ -32,3 +32,13 @@
  :root .tracker-flat-dashboard div.tracker-empty{background:var(--dashboard-panel);border:0;box-shadow:none;border-radius:8px}
  :root .tracker-footer{border:0}
 }
+
+@media(min-width:761px){
+ :root .tracker-sidebar{overflow:hidden;gap:12px;padding-bottom:12px}
+ .tracker-sidebar-scroll{
+  display:flex;flex-direction:column;gap:24px;
+  min-height:0;flex:1;overflow:auto;overscroll-behavior-y:contain;scrollbar-width:thin;
+ }
+ .tracker-sidebar-scroll :is(nav,.tracker-sidebar-top){flex-shrink:0}
+ .tracker-sidebar-session{flex:none}
+}

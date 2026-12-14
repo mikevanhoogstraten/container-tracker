@@ -152,3 +152,12 @@
  .tracker-map-page-desktop .tracker-map-side-scroll{min-height:0;overflow:auto;flex:1}
  .tracker-map-page-desktop .tracker-map-vessel-detail{margin:12px 0 0;flex:none}
 }
+
+@media(min-width:761px){
+ .tracker-map-side-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+ .tracker-map-side-heading h2{font-size:20px;margin:0;color:var(--mocha-text)}
+ .tracker-map-side-heading .tracker-map-refresh{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 8px;font-size:12px}
+}
+@media(min-width:761px) and (min-height:400px){
+ .tracker-content:has(.tracker-map-page-desktop){padding-top:12px}
+}
