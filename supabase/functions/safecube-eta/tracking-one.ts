@@ -32,10 +32,17 @@ export function readTrackingOne(data:any,input:PrimaryInput,now=Date.now(),type:
  const day=arrivalDay(a?.date);
  if(!day||typeof a.isActual!=="boolean"||(!a.isActual&&s.status==="DELIVERED"))return null;
  if(a.isActual&&day>new Date(now+14*3600000).toISOString().slice(0,10))return null;
- const transport=a.transport;
+ // Only use a vessel explicitly tied to this container's discharge-port arrival.
+ const vesselName=(t:any)=>t?.mode==="VESSEL"?clean(t.name):null;
+ const matching=Array.isArray(s.containers)?s.containers.filter((c:any)=>norm(c?.number)===input.container):[];
+ const events=matching.length===1&&Array.isArray(matching[0].events)?matching[0].events:[];
+ const eventNames=[...new Set<string>(events.filter((e:any)=>e.eventTypeCode==="ARRI"&&
+  e.isActual===a.isActual&&portCode(e.location?.unLocode)===port&&arrivalDay(e.date)===day)
+  .map((e:any)=>vesselName(e.transport)).filter(Boolean))];
+ const vessel=vesselName(a.transport)||(eventNames.length===1?eventNames[0]:null);
  return {source:"Tracking One",lookup_type:type,...(type==="CT"?{}:{lookup_reference:reference}),eta:a.isActual?null:day,status:a.isActual?"DELIVERED":s.status==="IN_TRANSIT"?"IN_TRANSIT":s.status==="PLANNED"?"PLANNED":null,
   carrier:clean(s.carrier?.name),carrier_code:code,pod:clean(pod.location.name),pod_code:port,pol:clean(s.route?.portOfLoading?.location?.name),
-  vessel:transport?.mode==="VESSEL"?clean(transport.name):null,provider_updated_at:clean(s.updatedAt),retrieved_at:new Date(now).toISOString()};
+  vessel,provider_updated_at:clean(s.updatedAt),retrieved_at:new Date(now).toISOString()};
 }
 
 export async function lookupProviders(input:PrimaryInput & {
