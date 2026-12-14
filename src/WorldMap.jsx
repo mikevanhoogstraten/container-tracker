@@ -28,7 +28,13 @@ const corridorBounds=L.latLngBounds([[-37,-12],[60,147]]);
 const worldBounds=L.latLngBounds([[-90,-180],[90,180]]);
 const day=24*60*60*1000;
 const clock=new Intl.DateTimeFormat('nl-NL',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Amsterdam'});
-const shipSvg='<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v4M12 2v3M5 19l-2-5 9-4 9 4-2 5M6 12V6a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6M2 21c1.7 0 2.4-1 3.5-1s2 1 3.5 1 2.4-1 3.5-1 2 1 3.5 1 2.4-1 3.5-1 2 1 3 1"/></svg>';
+const hasCourse=course=>Number.isFinite(course)&&course>=0&&course<360;
+function arrowSvg(course){
+ const known=hasCourse(course);
+ // A hollow upright pointer denotes position only; never infer a heading.
+ const style=known?' style="transform:rotate('+course+'deg)"':'';
+ return '<svg class="tracker-map-arrow'+(known?'':' tracker-map-arrow-unknown')+'" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"'+style+'><path fill="'+(known?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 2l8 19-8-4-8 4z"/></svg>';
+}
 const reason={
   not_tracked:'Deze zending is nog niet opgehaald bij Safecube in de huidige periode.',
   not_sailing:'Safecube meldt dat de container niet (meer) aan boord is of niet meer onderweg is.',
@@ -171,7 +177,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     markerByKey.current.clear();
     for(const ship of ships){
       const isOld=old(ship);
-      const icon=L.divIcon({className:'tracker-ais-marker'+(isOld?' tracker-ais-marker-old':''),html:Number.isFinite(ship.course)?'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate('+ship.course+'deg)"><path fill="currentColor" d="M12 2l8 19-8-4-8 4z"/></svg>':shipSvg,iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-19]});
+      const icon=L.divIcon({className:'tracker-ais-marker'+(isOld?' tracker-ais-marker-old':''),html:arrowSvg(ship.course),iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-19]});
       const popup=document.createElement('div'), label=document.createElement('strong');
       label.textContent=ship.name;
       const time=document.createElement('div');
@@ -180,8 +186,9 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
       cargo.textContent=ship.containers.map(c=>c.container_number).join(', ');
       popup.append(label,time,cargo);
       if(ship.cached){const note=document.createElement('div');note.textContent=autoRefresh?'Geen nieuwere positie beschikbaar':'Laatst opgeslagen positie';popup.append(note);}
-      const marker=L.marker([ship.lat,ship.lng],{icon,title:ship.name}).addTo(markers.current);
-      marker.getElement()?.setAttribute('aria-label','Schip: '+ship.name);
+      const labelText='Schip: '+ship.name+(hasCourse(ship.course)?'':' · koers onbekend');
+      const marker=L.marker([ship.lat,ship.lng],{icon,title:labelText}).addTo(markers.current);
+      marker.getElement()?.setAttribute('aria-label',labelText);
       marker.bindPopup(popup,{maxWidth:280}).on('click',()=>setSelected(ship.key));
       markerByKey.current.set(ship.key,marker);
     }
