@@ -1,4 +1,5 @@
 import {BATCH_SIZE,collect} from "./positions.ts";
+import {fetchVesselRoute} from "./vessel-route.ts";
 import {collectTrackingOne} from "./tracking-one-ais.ts";
 import {resolveSharedPositions} from "./shared-cache.ts";
 
@@ -31,9 +32,9 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
 
   let body; try{body=await req.json();}catch{return reply({message:"Invalid request"},400);}
   const action=body?.action??"refresh"; // Old mobile clients still refresh on open.
-  if(action!=="refresh"&&action!=="cached_positions")return reply({message:"Invalid action"},400);
+  if(action!=="refresh"&&action!=="cached_positions"&&action!=="vessel_route")return reply({message:"Invalid action"},400);
   const ids=body?.containerIds;
-  if(!Array.isArray(ids)||ids.length===0||ids.length>BATCH_SIZE||
+  if(!Array.isArray(ids)||ids.length===0||ids.length>BATCH_SIZE||(action==="vessel_route"&&ids.length!==1)||
      ids.some(id=>typeof id!=="string"||!uuid.test(id))) return reply({message:"Invalid containers"},400);
   // Only for approved representatives: resolve exact container IDs internally without
   // exposing BLs in the public read model. Purchasing keeps its existing RLS path.
@@ -45,6 +46,12 @@ export function createAisHandler(createClient:ClientFactory, env:(key:string)=>s
     .in("id",[...new Set<string>(ids)]).eq("archived",false).is("actual_arrival",null)
     .eq("tracking_snapshot->>status","IN_TRANSIT");
   if(result.error) return reply({message:"Containers niet beschikbaar."},503);
+  if(action==="vessel_route"){
+    const c=result.data?.[0];
+    if(!c||c.id!==ids[0])return reply({state:"no_match",route:null});
+    const ship=c.tracking_snapshot?.vessel||c.vessel;
+    return reply(await fetchVesselRoute(ship,env("TRACKING_ONE_API_KEY")?.trim()||"",providerFetch,req.signal));
+  }
   if(!result.data.length) return reply({items:[]});
   const started=Date.now();
   const resolve=(positions:Parameters<typeof resolveSharedPositions>[1])=>resolveSharedPositions(result.data,positions,async(rows,checkedAt)=>{

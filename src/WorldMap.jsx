@@ -7,6 +7,7 @@ import { geoEquirectangular, geoStream } from 'd3-geo';
 import world from 'world-atlas/countries-110m.json';
 import {currentVoyageSchedule} from './VoyageFields.jsx';
 import {aisLoadPlan} from './map-selection.js';
+import {acceptsRoute,routeSegments} from './vessel-route.js';
 import 'leaflet/dist/leaflet.css';
 import './world-map.css';
 import {aisCacheKey,candidateSignature,autoRefreshAis as isMobileAis,isAisPosition as isPosition,mergeAisResults,readAisCache,writeAisCache} from './ais-cache.js';
@@ -59,7 +60,8 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
   const [autoRefresh]=useState(()=>isMobileAis(window.navigator));
   const results=response?.identity===identity?response.positions:null;
   const [selected,setSelected]=useState(null),[checked,setChecked]=useState(0);
-  const mapNode=useRef(null),mapRef=useRef(null),markers=useRef(null);
+  const mapNode=useRef(null),mapRef=useRef(null),markers=useRef(null),routeLayer=useRef(null);
+  const routeRequests=useRef(new Map()),[routeData,setRouteData]=useState(null);
   const markerByKey=useRef(new Map()), overview=useRef('corridor');
   const [wholeWorld,setWholeWorld]=useState(false);
   const [query,setQuery]=useState('');
@@ -160,6 +162,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
     L.control.scale({imperial:false}).addTo(map);
     L.geoJSON(land,{interactive:false,style:{stroke:true,color:'var(--tracker-map-coast,#adbbc4)',weight:.8,fillColor:'var(--tracker-map-land,#dbe3e7)',fillOpacity:1}}).addTo(map);
     L.geoJSON(borders,{interactive:false,style:{color:"#5b5e78",weight:.55,opacity:.58}}).addTo(map);
+    routeLayer.current=L.layerGroup().addTo(map);
     markers.current=L.layerGroup().addTo(map);
     map.on('dragstart zoomstart',()=>{overview.current=null;});
     fitOverview(map,'corridor');
@@ -201,6 +204,43 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
   const requestedContainer=focusRequest&&containers.find(c=>c.id===focusRequest.id);
   const requestedShip=focusRequest&&ships.find(ship=>ship.containers.some(c=>c.id===focusRequest.id));
   const selectedShip=ships.find(ship=>ship.key===selected)||(!selected&&requestedShip)||null;
+  const routeId=selectedShip?.containers.find(c=>c.id===focusRequest?.id)?.id||selectedShip?.containers[0]?.id;
+  const routeKey=selectedShip&&routeId?JSON.stringify([selectedShip.key,routeId,selectedShip.name,accountId]):null;
+  useEffect(()=>{
+    if(!routeKey||!routeId)return;
+    let live=true;
+    const cache=routeRequests.current;
+    let entry=cache.get(routeKey);
+    if(!entry||entry.expires<=Date.now()){
+      const promise=Promise.resolve().then(()=>db.functions.invoke('safecube-ais',{
+        body:{action:'vessel_route',containerIds:[routeId]}
+      })).then(({data,error})=>error?{state:'unavailable'}:data||{state:'unavailable'}).catch(()=>({state:'unavailable'}));
+      entry={promise,expires:Date.now()+10*60000};
+      if(cache.size>=20)cache.delete(cache.keys().next().value);
+      cache.set(routeKey,entry);
+      promise.then(result=>{if(result.state==='unavailable')entry.expires=Math.min(entry.expires,Date.now()+30000);});
+    }
+    entry.promise.then(result=>{if(live)setRouteData({key:routeKey,result});});
+    return()=>{live=false;};
+  },[db,routeKey,routeId]);
+  const routeResult=routeData?.key===routeKey?routeData.result:null;
+  const route=acceptsRoute(routeResult?.route,selectedShip)?routeResult.route:null;
+  const segments=useMemo(()=>routeSegments(route?.points||[]),[route]);
+  const focusedRouteRef=useRef(null);
+  useEffect(()=>{
+    const layer=routeLayer.current,map=mapRef.current;
+    if(!layer||!map)return;
+    layer.clearLayers();
+    if(!segments.length)return;
+    const line=L.polyline(segments,{color:'#b4befe',weight:3,opacity:.88,interactive:false,roundCap:true,className:'tracker-vessel-route-line'}).addTo(layer);
+    const bounds=line.getBounds();
+    if(focusedRouteRef.current!==routeKey&&bounds.isValid()&&bounds.getEast()-bounds.getWest()<180){
+      focusedRouteRef.current=routeKey;
+      const marker=markerByKey.current.get(selectedShip?.key);
+      if(marker&&Math.abs(marker.getLatLng().lng-bounds.getCenter().lng)<90)bounds.extend(marker.getLatLng());
+      map.fitBounds(bounds,{animate:false,padding:[32,36],maxZoom:5});
+    }
+  },[routeKey,segments,selectedShip?.key]);
   useEffect(()=>{
     for(const [key,marker] of markerByKey.current) marker.getElement()?.classList.toggle('selected',key===selectedShip?.key);
   },[selectedShip?.key,ships,checked,autoRefresh]);
@@ -262,6 +302,7 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
        <span><i/> Recente positie</span><span className="tracker-map-meta-old"><i/> Verouderde of opgeslagen positie</span>
       </div>
       <small className="tracker-map-attribution">AIS: Tracking One / Safecube · Natural Earth</small>
+      {segments.length>0&&<div className="tracker-route-legend">Afgelegde route · AIS</div>}
      </div>
      <aside className="tracker-map-side" aria-label="Schepen en positiegegevens">
       <h2>Schepen</h2>
@@ -276,6 +317,9 @@ export default function WorldMap({db,accountId,containers,loading,onDetails,comp
         <div><dt>Scheeps-ETA Rotterdam</dt><dd>{shipEta.length===1?shipEta[0]:'Niet bevestigd'}</dd></div></dl>:
         <p>{busy?'Positie van dit schip ophalen…':!isEligible(requestedContainer)?'Geen bevestigde positie: deze zending staat niet als onderweg geregistreerd.':reason[results?.[requestedContainer.id]?.state]||'Geen bevestigde scheepspositie beschikbaar.'}</p>}
        {selectedShip&&<small>{old(selectedShip)?'Laatst bekende positie · ':''}Scheeps-ETA is geen bevestiging van containeraankomst.</small>}
+       {selectedShip&&<p className="tracker-route-detail" role="status">{!routeResult?'Vaarroute ophalen…':segments.length>0?
+        (route.partial?'Deels beschikbaar: ':'')+'Afgelegde route · '+clock.format(new Date(route.points[0].at))+' tot '+clock.format(new Date(route.points.at(-1).at)):
+        routeResult.state==='unavailable'?'Vaarroute tijdelijk niet beschikbaar.':'Onvoldoende gemeten punten voor een vaarroute.'}</p>}
       </div>}
      </aside>
     </div>
