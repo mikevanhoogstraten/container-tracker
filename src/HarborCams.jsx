@@ -19,26 +19,28 @@ const mapUrl='https://embed.myshiptracking.com/embed?myst&zoom='+zoom+'&lat='+la
 export default function HarborCams(){
  const [active,setActive]=useState(null);
  const dialog=useRef(null);
- const [ais,setAis]=useState(true);
+ const [ais,setAis]=useState(false);
  const base=useRef(null);
  React.useEffect(()=>{
-  if(ais)return;
+
   const map=L.map(base.current,{zoomControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,keyboard:false,boxZoom:false}).setView([lat,lon],zoom);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const observer=new ResizeObserver(()=>map.invalidateSize());
   observer.observe(base.current);
   return ()=>{observer.disconnect();map.remove()};
- },[ais]);
+ },[]);
  return <section className="harbor-cams" aria-label="Havencamera’s Rotterdam">
-  {/* Fixed viewport keeps the pins registered to the embedded Leaflet map. */}
-  {ais?<iframe className="harbor-ais" title="Scheepvaart via MyShipTracking" tabIndex={-1} inert={true} src={mapUrl}/>:<div className="harbor-base" ref={base}/>}
-  <button type="button" className="harbor-toggle" onClick={()=>setAis(!ais)}>{ais?'Zonder AIS':'Toon AIS'}</button>
+  <div className="harbor-map" data-split={ais}>
+  <div className="harbor-base" ref={base}/>
+  <button type="button" className="harbor-toggle" aria-expanded={ais} onClick={()=>setAis(!ais)}>{ais?'Sluit AIS':'Toon AIS'}</button>
   {cameras.map(([name,id,y,x,offset,high])=>
    <button type="button" key={id} className={'harbor-pin'+(high?' harbor-high':'')}
-    style={{left:'calc(50% + '+((x-lon)*scale/360)+'px)',top:'calc(50% + '+(north(lat)-north(y)-(ais?9:0))+'px)','--shift':offset+'px'}}
+    style={{left:'calc(50% + '+((x-lon)*scale/360)+'px)',top:'calc(50% + '+(north(lat)-north(y))+'px)','--shift':offset+'px'}}
     onClick={()=>{setActive({name,id});dialog.current.showModal()}}>
     <Video size={21}/><span>{name}</span>
    </button>)}
+  </div>
+  {ais&&<iframe className="harbor-ais" title="Scheepvaart via MyShipTracking" src={mapUrl}/>}
   <dialog ref={dialog} className="harbor-player" aria-label={active?.name||'Livestream'} onClose={()=>setActive(null)}
    onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
    {active&&<div>

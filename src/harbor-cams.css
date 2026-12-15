@@ -1,6 +1,9 @@
 .tracker-content:has(>.harbor-cams){padding:0!important}
-.harbor-cams{position:relative;isolation:isolate;height:calc(100dvh - 152px - env(safe-area-inset-bottom) - env(safe-area-inset-top));min-height:420px;overflow:hidden;background:#26253b}
-.harbor-ais{border:0;width:100%;height:100%;display:block;pointer-events:none}
+.harbor-cams{position:relative;isolation:isolate;height:calc(100dvh - 152px - env(safe-area-inset-bottom) - env(safe-area-inset-top));min-height:440px;overflow:visible;background:#26253b}
+.harbor-map{position:relative;overflow:hidden;height:100%}
+.harbor-map[data-split=true]{height:440px}
+.harbor-cams:has(.harbor-map[data-split=true]){height:auto;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.harbor-ais{border:0;width:100%;height:clamp(320px,42dvh,520px);display:block}
 :root body .tracker-content .harbor-pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;justify-content:center;padding:0;width:44px;height:44px;border-radius:50% 50% 50% 12px;background:#423079;color:white;border:3px solid white;box-shadow:0 2px 6px #10112166;z-index:1}
 .harbor-pin span{position:absolute;top:-29px;left:50%;transform:translateX(calc(-50% + var(--shift)));font-size:12px;line-height:16px;white-space:nowrap;padding:4px 8px;border-radius:7px;background:#19192e;color:white;font-weight:650}
 .harbor-pin.harbor-high{margin-top:-55px}
