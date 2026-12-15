@@ -22,6 +22,8 @@ import {isCambaySupplier} from './container-detail-fields.js';
 import {createLoginSessionStorage} from './login-session.js';
 import {watchIphoneResume} from './iphone-resume.js';
 import './login-session.css';
+import './testv2.css';
+import {Calendar,Info} from 'lucide-react';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const loginSession=url&&key?createLoginSessionStorage(url):null;
 const db=loginSession?createClient(url,key,{auth:{storageKey:loginSession.storageKey,storage:loginSession.storage}}):null;
@@ -209,14 +211,18 @@ const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('container
 const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 // The existing server-managed preview permission is assigned to Mike only.
 const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
+const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
+const testV2=canTestV2&&view==='testv2';
+const [testQuery,setTestQuery]=useState('');
+useEffect(()=>{if(view==='testv2'&&!canTestV2)setView('dashboard')},[view,canTestV2]);
 const previewRoute=view==='detail'?origin:view;
 const isRepSearchPreview=previewEnabled&&previewRoute===REP_START_PREVIEW;
 const isRepDashboardPreview=dashboardPreviewEnabled&&previewRoute===REP_DASHBOARD_PREVIEW;
 const isRepPreview=isRepSearchPreview||isRepDashboardPreview;
 const repDashboard=rep||isRepDashboardPreview;
 const [repDashboardQuery,setRepDashboardQuery]=useState('');
-const visibleDashboardQuery=isRepDashboardPreview?repDashboardQuery:dashboardQuery;
-const setVisibleDashboardQuery=isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
+const visibleDashboardQuery=testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
+const setVisibleDashboardQuery=testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
 const creationLocked=useRef(false);
 const loadEpoch=useRef(0),foregroundLoads=useRef(0);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
@@ -229,6 +235,7 @@ function openShipOnMap(container){
  setView('world-map');window.scrollTo(0,0);
 }
 function changeView(next){
+ if(next==='testv2'&&!canTestV2)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  if(next===REP_DASHBOARD_PREVIEW&&!dashboardPreviewEnabled)return;
@@ -589,6 +596,27 @@ function dashboardCard(c){
  const cartonLabel=!repDashboard&&Number.isSafeInteger(cartons)&&cartons>=0
    ? cartons.toLocaleString('nl-NL')+(cartons===1?' doos':' dozen') : null;
 
+ if(testV2)return <article key={c.id} className="tracker-container-card v2-card">
+  <div className="tracker-card-header">
+   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3></div></div>
+   <DashboardTrackingActions container={c} representative={false} brand={brand}/>
+  </div>
+  <div className="v2-dates">
+   <div><EtaSuccessDot container={c}/><div>ETA<strong>{formatDate(c.eta)}</strong></div></div>
+   <div><Calendar size={18}/><div>Losdatum<strong>{formatDate(c.unloading_date)}</strong></div></div>
+  </div>
+  <div className="v2-meta"><span><FileText size={16}/>BL: {c.bl_number||'—'}</span><span><Ship size={17}/>Schip: {c.tracking_snapshot?.vessel||c.vessel||'—'}</span></div>
+  <div className="v2-status">
+   {[['Vrij',c.released],['EMQ',c.documents_emq],['Lossen',c.unloading_planned],['Kostprijs',c.cost_price_checked]].map(([label,done])=>
+    <span key={label} data-done={!!done} aria-label={label+(done?': Ja':': Nee')}>{label}</span>)}
+   {cartonLabel&&<b><Box size={15}/>{cartonLabel}</b>}
+  </div>
+  <div className="v2-groups">{groups.length?groups.map((s,index)=><div key={s.id??index}>
+   <strong>{s.supplier_name}</strong>
+   {s.article_lines?.length?s.article_lines.map(i=><span key={i.id}>{i.article_number||'—'}</span>):'Geen artikelen'}
+  </div>):'Geen leveranciers'}</div>
+  <button type="button" className="v2-details" onClick={()=>openDetails(c.id)}><Info size={19}/>Details</button>
+ </article>;
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
    <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
@@ -696,12 +724,13 @@ const primarySidebar=splitSidebar?primarySidebarIds.map(id=>navigation.find(([ke
 const secondarySidebar=splitSidebar?navigation.filter(([id])=>!primarySidebarIds.includes(id)).reverse():[];
 const renderSidebarLink=([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={[REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(k)?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepSearchPreview:k===REP_DASHBOARD_PREVIEW?isRepDashboardPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>;
 
-return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='containers'&&creatingContainer)}><main className="tracker-app-shell">
+return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='containers'&&creatingContainer)}><main className="tracker-app-shell" data-testv2={testV2||undefined}>
  <header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button>{!quietMobileSearch&&<><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</>}</header>
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
   <div className="tracker-mobile-drawer-body">
    <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
    <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived','loas',REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
+   {canTestV2&&<button type="button" className="secondary" onClick={()=>changeView('testv2')}><LayoutDashboard size={18} aria-hidden="true"/>Dashboard TESTV2</button>}
    {quietMobileSearch&&isRepPreview&&<button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={18} aria-hidden="true"/>Terug naar Inkoop</button>}
    <button type="button" className="secondary" onClick={signOut}><LogOut size={18} aria-hidden="true"/>Uitloggen</button></nav>
   </div>
@@ -744,7 +773,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><InlineUnloadingNote line={i} save={saveNote}/></div></>
       : <><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></>}</article>)}
     </section>)}
-    {(view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
+    {(testV2||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
      <section className="tracker-flat-dashboard" aria-labelledby="tracker-dashboard-title">
       {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
       <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1></div>
@@ -768,7 +797,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
 {deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
 {!rep&&!isRepPreview&&view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
- <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='world-map'?'world-map':'containers')}>Terug</button></div>
+ <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy||creatingContainer} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>
   <dl className="tracker-detail-facts">
