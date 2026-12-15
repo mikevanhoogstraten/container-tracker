@@ -1,9 +1,6 @@
 .tracker-content:has(>.harbor-cams){padding:0!important}
 .harbor-cams{position:relative;isolation:isolate;height:calc(100dvh - 152px - env(safe-area-inset-bottom) - env(safe-area-inset-top));min-height:440px;overflow:visible;background:#26253b}
 .harbor-map{position:relative;overflow:hidden;height:100%}
-.harbor-map[data-split=true]{height:440px}
-.harbor-cams:has(.harbor-map[data-split=true]){height:auto;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
-.harbor-ais{border:0;width:100%;height:clamp(320px,42dvh,520px);display:block}
 :root body .tracker-content .harbor-pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;justify-content:center;padding:0;width:44px;height:44px;border-radius:50% 50% 50% 12px;background:#423079;color:white;border:3px solid white;box-shadow:0 2px 6px #10112166;z-index:1}
 .harbor-pin span{position:absolute;top:-29px;left:50%;transform:translateX(calc(-50% + var(--shift)));font-size:12px;line-height:16px;white-space:nowrap;padding:4px 8px;border-radius:7px;background:#19192e;color:white;font-weight:650}
 .harbor-pin.harbor-high{margin-top:-55px}
@@ -19,3 +16,7 @@
 :root body .tracker-content button.harbor-toggle{position:absolute;top:10px;left:10px;z-index:2;background:#19192e;color:white;font-size:12px;border-radius:12px;padding:8px 13px;min-height:40px}
 @media(max-height:650px){.harbor-cams{min-height:550px}}
 @media(max-width:355px){.harbor-pin span{font-size:11px}.harbor-pin:first-of-type+button span{left:46px}}
+.harbor-status{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:#19192e;color:white;font-size:12px;padding:7px 12px;border-radius:12px;white-space:nowrap;pointer-events:none}
+.harbor-ship svg{width:32px;height:32px;fill:#026558;stroke:white;stroke-width:2;filter:drop-shadow(0 1px 3px #0009)}
+.harbor-stale svg{fill:#87521d}
+.harbor-base .leaflet-popup-content{color:#19192e}

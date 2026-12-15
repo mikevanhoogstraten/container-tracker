@@ -764,7 +764,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><FreightTrend/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<BoatLoadingText>B/L-proef laden…</BoatLoadingText>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
-    {canTestV2&&view==='haven-cams'&&<React.Suspense fallback={<BoatLoadingText>Havenkaart laden…</BoatLoadingText>}><HarborCams/></React.Suspense>}
+    {canTestV2&&view==='haven-cams'&&<React.Suspense fallback={<BoatLoadingText>Havenkaart laden…</BoatLoadingText>}><HarborCams db={db} accountId={session.user.id} containers={data} loading={loading}/></React.Suspense>}
     {view==='world-map'&&<React.Suspense fallback={<BoatLoadingText>Wereldkaart laden…</BoatLoadingText>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} focusRequest={mapFocus}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {repSearchPage&&<RepresentativeSearch db={db} containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} hasLoadError={Boolean(error)} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
