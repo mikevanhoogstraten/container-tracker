@@ -23,7 +23,7 @@ import {createLoginSessionStorage} from './login-session.js';
 import {watchIphoneResume} from './iphone-resume.js';
 import './login-session.css';
 import './testv2.css';
-import {Calendar,ArrowRight,SlidersHorizontal,MoreHorizontal} from 'lucide-react';
+import {Calendar,Info} from 'lucide-react';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const loginSession=url&&key?createLoginSessionStorage(url):null;
 const db=loginSession?createClient(url,key,{auth:{storageKey:loginSession.storageKey,storage:loginSession.storage}}):null;
@@ -213,7 +213,6 @@ const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
 const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
-const [testFilter,setTestFilter]=useState('');
 const [testQuery,setTestQuery]=useState('');
 useEffect(()=>{if(view==='testv2'&&!canTestV2)setView('dashboard')},[view,canTestV2]);
 const previewRoute=view==='detail'?origin:view;
@@ -600,10 +599,7 @@ function dashboardCard(c){
  if(testV2)return <article key={c.id} className="tracker-container-card v2-card">
   <div className="tracker-card-header">
    <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3></div></div>
-   <details className="v2-actions">
-    <summary aria-label={'Acties voor '+c.container_number}><MoreHorizontal size={26}/></summary>
-    <DashboardTrackingActions container={c} representative={false} brand={brand}/>
-   </details>
+   <DashboardTrackingActions container={c} representative={false} brand={brand}/>
   </div>
   <div className="v2-dates">
    <div><EtaSuccessDot container={c}/><div>ETA<strong>{formatDate(c.eta)}</strong></div></div>
@@ -613,15 +609,13 @@ function dashboardCard(c){
   <div className="v2-status">
    {[['Vrij',c.released],['EMQ',c.documents_emq],['Lossen',c.unloading_planned],['Kostprijs',c.cost_price_checked]].map(([label,done])=>
     <span key={label} data-done={!!done} aria-label={label+(done?': Ja':': Nee')}>{label}</span>)}
-  </div>
-  <div className="v2-summary"><span>Leveranciers ({groups.length})</span>
    {cartonLabel&&<b><Box size={15}/>{cartonLabel}</b>}
   </div>
   <div className="v2-groups">{groups.length?groups.map((s,index)=><div key={s.id??index}>
    <strong>{s.supplier_name}</strong>
    {s.article_lines?.length?s.article_lines.map(i=><span key={i.id}>{i.article_number||'—'}</span>):'Geen artikelen'}
   </div>):'Geen leveranciers'}</div>
-  <button type="button" className="v2-details" onClick={()=>openDetails(c.id)}>Details <ArrowRight size={24}/></button>
+  <button type="button" className="v2-details" onClick={()=>openDetails(c.id)}><Info size={19}/>Details</button>
  </article>;
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
@@ -668,8 +662,7 @@ async function removeActiveContainer(container){
 function archiveButton(c, archived){return <button type="button" className={archived?'secondary tracker-unloaded-button':'secondary'} disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Gelost':'Terugzetten'}</button>}
 const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=visibleDashboardQuery.trim().toLocaleLowerCase('nl');
 const dashboardByEta=[...active].sort(compareDashboardContainers);
-const testFilters=[['released','Nog niet vrijgegeven'],['documents_emq','EMQ ontbreekt'],['unloading_planned','Lossen niet gepland'],['cost_price_checked','Kostprijs niet gecontroleerd']];
-const searchedContainers=searchTerm?dashboardByEta.filter(c=>{
+const dashboardResults=searchTerm?dashboardByEta.filter(c=>{
   const fields=[c.container_number,c.vessel,...(repDashboard?[c.tracking_snapshot?.vessel]:[c.bl_number])];
   for(const supplier of (c.container_suppliers||[])){
     for(const article of (supplier.article_lines||[])){
@@ -678,7 +671,6 @@ const searchedContainers=searchTerm?dashboardByEta.filter(c=>{
   }
   return fields.some(value=>String(value??'').toLocaleLowerCase('nl').includes(searchTerm));
 }):dashboardByEta;
-const dashboardResults=testV2&&testFilter?searchedContainers.filter(c=>!c[testFilter]):searchedContainers;
 const supplierMatches=supplierOptions.filter(x=>(x.supplier_name+' '+x.supplier_code).toLocaleLowerCase('nl').includes(supplierQuery.trim().toLocaleLowerCase('nl'))).slice(0,40);
 const navigation=rep?[
  ['search',Search,'Artikel zoeken'],['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart']
@@ -743,7 +735,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
    <button type="button" className="secondary" onClick={signOut}><LogOut size={18} aria-hidden="true"/>Uitloggen</button></nav>
   </div>
  </dialog>
- <nav className="tracker-mobile-tabs" aria-label="Mobiele navigatie">{mobileNav.map(([id,Icon,label])=><button type="button" key={id} onClick={()=>changeView(id)} aria-label={label} aria-current={((testV2?'dashboard':view)===id||(view==='detail'&&origin===id))?'page':undefined}><Icon size={21} aria-hidden="true"/>{!quietMobileSearch&&<span>{label}</span>}</button>)}</nav>
+ <nav className="tracker-mobile-tabs" aria-label="Mobiele navigatie">{mobileNav.map(([id,Icon,label])=><button type="button" key={id} onClick={()=>changeView(id)} aria-label={label} aria-current={(view===id||(view==='detail'&&origin===id))?'page':undefined}><Icon size={21} aria-hidden="true"/>{!quietMobileSearch&&<span>{label}</span>}</button>)}</nav>
  <div className={'tracker-layout'+(sidebarCollapsed?' tracker-layout-collapsed':'')}>
   <aside className="tracker-sidebar">
    <div className="tracker-sidebar-scroll">
@@ -784,17 +776,10 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {(testV2||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
      <section className="tracker-flat-dashboard" aria-labelledby="tracker-dashboard-title">
       {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
-      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard{testV2&&<span className="v2-count">{dashboardResults.length}</span>}</h1></div>
+      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1></div>
       <div className="tracker-search">
        <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?(repDashboard?'Zoek op container, schip of artikel':'Zoek op container, B/L, boeking, schip, artikel of order'):'Zoek in containers'} value={visibleDashboardQuery} onChange={e=>{setVisibleDashboardQuery(e.target.value)}}/></div>
-       {testV2&&<label className="v2-filter" data-active={!!testFilter}><SlidersHorizontal size={21}/>
-        <select aria-label="Filter containers" value={testFilter} onChange={e=>setTestFilter(e.target.value)}>
-         <option value="">Alle containers</option>
-         {testFilters.map(([key,label])=><option key={key} value={key}>{label}</option>)}
-        </select>
-       </label>}
-       {testV2&&testFilter&&<button type="button" className="secondary v2-reset" onClick={()=>setTestFilter('')}>{testFilters.find(([key])=>key===testFilter)?.[1]} <X size={15}/></button>}
-       {!testV2&&visibleDashboardQuery&&<button type="button" className="secondary" onClick={()=>{setVisibleDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
+       {visibleDashboardQuery&&<button type="button" className="secondary" onClick={()=>{setVisibleDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
       </div>
 
       {!loading&&dashboardResults.length===0&&<div className="tracker-empty"><Box size={28} aria-hidden="true"/><h3>{active.length===0?'Geen actieve containers':'Geen containers gevonden'}</h3><p>{active.length===0?'Nieuwe containers verschijnen hier.':'Probeer een ander deel van de naam of het nummer.'}</p></div>}
