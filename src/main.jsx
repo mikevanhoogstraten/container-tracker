@@ -23,8 +23,6 @@ import {createLoginSessionStorage} from './login-session.js';
 import {watchIphoneResume} from './iphone-resume.js';
 import './login-session.css';
 import './testv2.css';
-const HarborCams=React.lazy(()=>import('./HarborCams.jsx'));
-import {Video} from 'lucide-react';
 import {Calendar,Info} from 'lucide-react';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const loginSession=url&&key?createLoginSessionStorage(url):null;
@@ -216,7 +214,7 @@ const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
 const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
 const [testQuery,setTestQuery]=useState('');
-useEffect(()=>{if((view==='testv2'||view==='haven-cams')&&!canTestV2)setView('dashboard')},[view,canTestV2]);
+useEffect(()=>{if(view==='testv2'&&!canTestV2)setView('dashboard')},[view,canTestV2]);
 const previewRoute=view==='detail'?origin:view;
 const isRepSearchPreview=previewEnabled&&previewRoute===REP_START_PREVIEW;
 const isRepDashboardPreview=dashboardPreviewEnabled&&previewRoute===REP_DASHBOARD_PREVIEW;
@@ -237,7 +235,7 @@ function openShipOnMap(container){
  setView('world-map');window.scrollTo(0,0);
 }
 function changeView(next){
- if((next==='testv2'||next==='haven-cams')&&!canTestV2)return;
+ if(next==='testv2'&&!canTestV2)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  if(next===REP_DASHBOARD_PREVIEW&&!dashboardPreviewEnabled)return;
@@ -733,7 +731,6 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
    <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
    <nav aria-label="Menu">{navigation.filter(([id])=>['search','archived','loas',REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(id)).map(([id,Icon,label])=><button type="button" className="secondary" key={id} onClick={()=>changeView(id)}><Icon size={18} aria-hidden="true"/>{label}</button>)}
    {canTestV2&&<button type="button" className="secondary" onClick={()=>changeView('testv2')}><LayoutDashboard size={18} aria-hidden="true"/>Dashboard TESTV2</button>}
-   {canTestV2&&<button type="button" className="secondary" onClick={()=>changeView('haven-cams')}><Video size={18}/>Havencamera’s TEST</button>}
    {quietMobileSearch&&isRepPreview&&<button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={18} aria-hidden="true"/>Terug naar Inkoop</button>}
    <button type="button" className="secondary" onClick={signOut}><LogOut size={18} aria-hidden="true"/>Uitloggen</button></nav>
   </div>
@@ -764,7 +761,6 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><FreightTrend/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<BoatLoadingText>B/L-proef laden…</BoatLoadingText>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
-    {canTestV2&&view==='haven-cams'&&<React.Suspense fallback={<BoatLoadingText>Havenkaart laden…</BoatLoadingText>}><HarborCams db={db} accountId={session.user.id} containers={data} loading={loading}/></React.Suspense>}
     {view==='world-map'&&<React.Suspense fallback={<BoatLoadingText>Wereldkaart laden…</BoatLoadingText>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} focusRequest={mapFocus}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {repSearchPage&&<RepresentativeSearch db={db} containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} hasLoadError={Boolean(error)} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
