@@ -1,7 +1,7 @@
 import DesktopBoat,{BoatLoadingText,useBoatLoading} from './DesktopBoat.jsx';
 import {compareDashboardContainers} from './dashboard-order.js';
 import {aisCacheKey,writeAisCache} from './ais-cache.js';
-import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
+import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, House, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 import CarrierBrand,{CarrierCardMark} from './CarrierBrand.jsx';
 import {carrierBrand} from './carrier-brand.js';
 import LoaPage from './LoaPage.jsx';
@@ -717,15 +717,16 @@ function renderSupplierArticles(s){
 }
 const repSearchPage=(rep&&view==='search')||(isRepPreview&&view===REP_START_PREVIEW);
 const quietMobileSearch=repSearchPage&&!desktop;
-const mobileNav=(rep?['search','dashboard','world-map']:['dashboard','containers','world-map']).map(key=>navigation.find(([id])=>id===key));
+const repMobileStart=rep&&!desktop&&view==='search';
+const mobileNav=(rep?['dashboard','search','world-map']:['dashboard','containers','world-map']).map(key=>rep&&key==='search'?['search',House,'Startpagina']:navigation.find(([id])=>id===key));
 const splitSidebar=commodityPricesEnabled&&!rep;
 const primarySidebarIds=['dashboard','world-map','containers','archived','detail'];
 const primarySidebar=splitSidebar?primarySidebarIds.map(id=>navigation.find(([key])=>key===id)):navigation;
 const secondarySidebar=splitSidebar?navigation.filter(([id])=>!primarySidebarIds.includes(id)).reverse():[];
 const renderSidebarLink=([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={[REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(k)?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepSearchPreview:k===REP_DASHBOARD_PREVIEW?isRepDashboardPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>;
 
-return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='containers'&&creatingContainer)}><main className="tracker-app-shell" data-testv2={testV2||undefined}>
- <header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button>{!quietMobileSearch&&<><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</>}</header>
+return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='containers'&&creatingContainer)}><main className="tracker-app-shell" data-testv2={testV2||undefined} data-rep-mobile-start={repMobileStart||undefined}>
+ {!repMobileStart&&<header className={'tracker-mobile-top'+(view==='world-map'?' tracker-mobile-top-map':'')}><button type="button" className="secondary" aria-label="Menu openen" onClick={()=>drawer.current?.showModal()}><Menu size={23} aria-hidden="true"/></button>{!quietMobileSearch&&<><strong>Container Tracker</strong>{view==='world-map'&&!desktop?<div ref={setMapMobileToolbar}/>:<span>{rep?'Vertegenwoordiger':'Inkoop'}</span>}</>}</header>}
  <dialog ref={drawer} className="tracker-mobile-drawer" aria-label="Menu" onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
   <div className="tracker-mobile-drawer-body">
    <header><strong>Container Tracker</strong><button type="button" className="secondary" aria-label="Menu sluiten" onClick={()=>drawer.current.close()}><X size={20}/></button></header>
