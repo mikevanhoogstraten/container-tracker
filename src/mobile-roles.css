@@ -92,3 +92,35 @@
 @media(prefers-reduced-motion:reduce){.tracker-rep-quote-enter{animation:none}}
 
 .tracker-rep-quote-author{font-size:.52em;font-weight:400;font-style:italic;white-space:nowrap;display:inline-block;max-width:100%}
+
+/* Maasvlakte artwork belongs only to the empty representative start page. */
+.tracker-workspace:has(.tracker-rep-search:not(.has-query)){
+ isolation:isolate;
+}
+.tracker-rep-search:not(.has-query)::before{
+ content:"";
+ position:fixed;
+ inset:0 0 max(67px,calc(61px + env(safe-area-inset-bottom))) 0;
+ z-index:-1;
+ pointer-events:none;
+ background:
+  linear-gradient(180deg,#11111b1a 3%,#11111b61 44%,#11111b42 62%,#11111b00 88%),
+  url('./assets/maasvlakte-low-poly.webp') 56% center / cover no-repeat;
+}
+.tracker-rep-search:not(.has-query) .tracker-rep-quote{
+ text-shadow:0 1px 5px #11111b,0 2px 14px #11111b;
+}
+@media(min-width:761px){
+ .tracker-rep-search:not(.has-query)::before{
+  --rep-harbor-sidebar:201px;
+  inset:0 0 0 var(--rep-harbor-sidebar);
+  background:
+   radial-gradient(ellipse at center,#11111b70 0%,#11111b20 67%,#11111b92 100%),
+   linear-gradient(90deg,#1e1e2e 3%,#1e1e2e00 29%,#1e1e2e00 71%,#1e1e2e 97%),
+   url('./assets/maasvlakte-low-poly.webp') center 53% / min(100%, 1000px) auto no-repeat;
+ }
+ .tracker-layout-collapsed .tracker-rep-search:not(.has-query)::before{--rep-harbor-sidebar:72px}
+}
+@media(min-width:1051px){
+ .tracker-layout:not(.tracker-layout-collapsed) .tracker-rep-search:not(.has-query)::before{--rep-harbor-sidebar:234px}
+}
