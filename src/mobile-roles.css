@@ -158,3 +158,16 @@
   padding-top:max(26px, calc(env(safe-area-inset-top) + 12px));
  }
 }
+
+/* Paint the document canvas, including the iPhone status-bar safe area. */
+@media(max-width:760px){
+ :root:has([data-rep-mobile-start] .tracker-rep-search:not(.has-query)){
+  background:
+   linear-gradient(180deg,#11111b24 0%,#11111b00 18%,#11111b38 36%,#11111b2e 59%,#11111b00 76%,#11111b48 100%),
+   url('./assets/maasvlakte-mobile-hd.webp') 56% top / cover no-repeat
+   var(--mocha-base);
+ }
+ [data-rep-mobile-start] .tracker-rep-search:not(.has-query)::before{
+  content:none;
+ }
+}
