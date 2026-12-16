@@ -114,10 +114,13 @@
  .tracker-rep-search:not(.has-query)::before{
   --rep-harbor-sidebar:201px;
   inset:0 0 0 var(--rep-harbor-sidebar);
+  max-width:1000px;
+  margin-inline:auto;
+  mask-image:linear-gradient(90deg,transparent 0%,black 16%,black 84%,transparent 100%);
   background:
    radial-gradient(ellipse at center,#11111b70 0%,#11111b20 67%,#11111b92 100%),
    linear-gradient(90deg,#1e1e2e 3%,#1e1e2e00 29%,#1e1e2e00 71%,#1e1e2e 97%),
-   url('./assets/maasvlakte-low-poly.webp') center 53% / min(100%, 1000px) auto no-repeat;
+   url('./assets/maasvlakte-low-poly.webp') center bottom / 100% auto no-repeat;
  }
  .tracker-layout-collapsed .tracker-rep-search:not(.has-query)::before{--rep-harbor-sidebar:72px}
 }
