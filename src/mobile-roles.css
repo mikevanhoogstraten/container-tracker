@@ -162,11 +162,16 @@
 /* Paint the document canvas, including the iPhone status-bar safe area. */
 @media(max-width:760px){
  :root:has([data-rep-mobile-start] .tracker-rep-search:not(.has-query)){
+  /* Match the tabs' 55px row, 6px top padding and bottom safe area. */
+  --rep-tabs-height:calc(61px + max(6px, env(safe-area-inset-bottom)));
   background:
    linear-gradient(180deg,var(--mocha-base) 0%,transparent 42px),
    linear-gradient(180deg,#11111b24 0%,#11111b00 18%,#11111b38 36%,#11111b2e 59%,#11111b00 76%,#11111b48 100%),
-   url('./assets/maasvlakte-mobile-hd.webp') 56% top / cover no-repeat
+   url('./assets/maasvlakte-mobile-hd.webp') 56% top / max(100%, calc((100dvh - var(--rep-tabs-height)) * 1112 / 1882)) auto no-repeat
    var(--mocha-base);
+ }
+ :root body .tracker-app-shell[data-rep-mobile-start]:has(.tracker-rep-search:not(.has-query)) > nav.tracker-mobile-tabs{
+  background:var(--mocha-mantle);
  }
  [data-rep-mobile-start] .tracker-rep-search:not(.has-query)::before{
   content:none;
