@@ -1,3 +1,4 @@
+import MarketPanel from './MarketPanel.jsx';
 import React, { useState } from 'react';
 import market from './freight-months.json';
 
@@ -67,29 +68,13 @@ function trend(region,type) {
   });
 }
 export default function FreightTrend() {
-  const [port,setPort]=useState('Nhava Sheva');
-  const [size,setSize]=useState('40ft');
-  const [year,setYear]=useState('2026');
-  const region=ports[port];
-  const series=trend(region,types.indexOf(size)).slice(year==='2025'?0:12,year==='2025'?12:24);
-  const step=Math.max(500,Math.ceil(Math.max(...series.map(p=>p?.value || 0))/4000)*1000);
-  const x=i=>65+i*46;
-  const y=v=>172-144*v/(4*step);
-  return <section><h2>Containervervoer naar Rotterdam</h2>
-    <label>Vertrekhaven <select value={port} onChange={e=>setPort(e.target.value)}>{Object.keys(ports).map(v=><option key={v}>{v}</option>)}</select></label>
-    <label> Container <select value={size} onChange={e=>setSize(e.target.value)}>{types.map(v=><option key={v}>{v}</option>)}</select></label>
-    <label> Jaar <select value={year} onChange={e=>setYear(e.target.value)}><option>2025</option><option>2026</option></select></label>
-    <p>{region} → Noord-Europa · USD per container · regionale indicatie voor {port} → Rotterdam.</p>
-    <svg viewBox="0 0 620 205" style={{width:'100%',maxWidth:880}} role="img" aria-label={'Maandtrend '+year+' voor '+port+', '+size}>
-      {[0,1,2,3,4].map(t=><g key={t}><line x1="62" x2="580" y1={y(t*step)} y2={y(t*step)} stroke="#45475a"/><text x="54" y={y(t*step)+4} textAnchor="end" fill="currentColor" fontSize="12">{dollar(t*step)}</text></g>)}
-      {series.map((p,i)=><g key={i}><text x={x(i)} y="195" textAnchor="middle" fill="currentColor" fontSize="12">{months[i]}</text>
-        {p && i>0 && series[i-1] && <line x1={x(i-1)} x2={x(i)} y1={y(series[i-1].value)} y2={y(p.value)} stroke="#89b4fa" strokeWidth="3" strokeDasharray={/raming/.test(p.label+series[i-1].label)?'4 4':undefined}/>}
-        {p && <circle cx={x(i)} cy={y(p.value)} r="5" fill={/raming/.test(p.label)?'#fab387':'#89b4fa'}><title>{months[i]} · {dollar(p.value)} · {p.label}</title></circle>}</g>)}
-    </svg>
-    <p>Oranje = raming. December 2026 is voorlopig. Peildatum 11 december 2026.</p>
-    <table><thead><tr><th>Maand</th><th>USD/container</th><th>Onderbouwing</th></tr></thead><tbody>
-      {series.map((p,i)=><tr key={i}><td>{months[i]} {year}</td><td>{p?dollar(p.value):'—'}</td><td>{p && <details><summary>{p.label}</summary>{p.detail}</details>}</td></tr>)}</tbody></table>
-    <details><summary>Bronnen en berekening</summary><p>Per maand tellen beschikbare spotindices even zwaar. Binnen een index middelen we beschikbare weekpeilingen; Shipzy-weken worden naar kalenderdagen verdeeld. Bij ontbrekende spotdata volgen gepubliceerde tarieven van MSC of CMA CGM. Lokale kosten en toeslagen verschillen per bron. Een maatraming gebruikt de dichtstbijzijnde bekende maatverhouding; een tussenraming verbindt omliggende maanden.</p>
-    <p><a href="https://www.mexcor.net/en/container-rate-history">Drewry WCI via MEXCOR</a> · <a href="https://terminal.freightos.com/">Freightos Baltic Index</a> · <a href={'https://shipzy.ai/freight-index/sfi-'+(region==='China'?'01':'07')}>Shipzy</a> · <a href="https://www.drewry.co.uk/">Drewry India</a> · MSC (Nhava Sheva–Antwerpen) · CMA CGM (Noord-Europa).</p></details>
-  </section>;
-}
+
+ const [region,set]=useState('China'),[port,pick]=useState('Ningbo');
+ const series=Object.fromEntries(['20ft','40ft','40ft HQ'].map((m,i)=>{
+ const values=trend(region,i);
+ return [m,Object.fromEntries(periods.map((d,j)=>[d,{...values[j],price:values[j]?.value}]))];
+ }));
+ return <MarketPanel title="Containerprijzen" section="ZEEVRACHT" unit="USD / container" freight meta={<>{region} → Noord-Europa · USD per container<br/><small>Regionale indicatie · december 2026</small></>} group={region} groups={['China','India']} onGroup={g=>{set(g);pick(g==='China'?'Ningbo':'Nhava Sheva')}} route={<><select aria-label="Vertrekhaven" value={port} onChange={e=>pick(e.target.value)}>{Object.keys(ports).filter(k=>ports[k]===region).map(k=><option key={k}>{k}</option>)}</select><b>→ Rotterdam</b></>} series={series} last={periods.at(-1)}>
+ <p>Vertrekhavens binnen hetzelfde land delen één regionale reeks. Gestippelde lijnen raken een geraamde maand. De vergelijking gebruikt marktprijzen, niet de eigen boekingsprijs.</p>
+ <p>Per maand tellen beschikbare spotindices even zwaar. Binnen een index middelen we beschikbare weekpeilingen; Shipzy-weken worden naar kalenderdagen verdeeld. Bij ontbrekende spotdata volgen gepubliceerde tarieven van MSC of CMA CGM. Lokale kosten en toeslagen verschillen per bron. Een maatraming gebruikt de dichtstbijzijnde bekende maatverhouding; een tussenraming verbindt omliggende maanden.</p>
+    <p><a href="https://www.mexcor.net/en/container-rate-history">Drewry WCI via MEXCOR</a> · <a href="https://terminal.freightos.com/">Freightos Baltic Index</a> · <a href={'https://shipzy.ai/freight-index/sfi-'+(region==='China'?'01':'07')}>Shipzy</a> · <a href="https://www.drewry.co.uk/">Drewry India</a> · MSC (Nhava Sheva–Antwerpen) · CMA CGM (Noord-Europa).</p></MarketPanel>;}
