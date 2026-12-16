@@ -127,3 +127,27 @@
 @media(min-width:1051px){
  .tracker-layout:not(.tracker-layout-collapsed) .tracker-rep-search:not(.has-query)::before{--rep-harbor-sidebar:234px}
 }
+@media(max-width:760px){
+ :root body .tracker-app-shell:has(.tracker-rep-search) > .tracker-mobile-top{
+  background:transparent;
+  box-shadow:none;
+  border:0;
+ }
+ :root body .tracker-app-shell:has(.tracker-rep-search) > .tracker-mobile-top button{
+  color:#cdd6f4;
+  border-radius:12px;
+  background:#181825df;
+ }
+ :root body .tracker-app-shell:has(.tracker-rep-search) > .tracker-mobile-top button:hover{
+  background:#313244;
+ }
+ .tracker-rep-search:not(.has-query)::before{
+  inset:0;
+  background:
+   linear-gradient(180deg,#11111b24 0%,#11111b00 18%,#11111b38 36%,#11111b2e 59%,#11111b00 76%,#11111b48 100%),
+   url('./assets/maasvlakte-mobile-hd.webp') 56% center / cover no-repeat;
+ }
+ :root body .tracker-app-shell:has(.tracker-rep-search:not(.has-query)) > nav.tracker-mobile-tabs{
+  background:#181825ed;
+ }
+}
