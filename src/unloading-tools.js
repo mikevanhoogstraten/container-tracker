@@ -23,12 +23,35 @@ export function linkToUnloading(href,id){
  return clean.href;
 }
 
-export function unloadingRows(container){
- return (container?.container_suppliers||[]).flatMap(s=>(s.article_lines||[]).map(a=>({
+function unloadingArticle(a){
+ return {
   sku:line(a.article_number)||'Zonder artikelnummer',
   description:line(a.description), order:line(a.order_number),
   quantity:count(a.quantity), note:nl(a.unloading_instructions).trim()
- })));
+ };
+}
+
+export function unloadingRows(container){
+ return (container?.container_suppliers||[]).flatMap(s=>(s.article_lines||[]).map(unloadingArticle));
+}
+
+function articleBlocksBySupplier(container){
+ return (container.container_suppliers||[]).flatMap(s=>{
+  const articles=(s.article_lines||[]).map(unloadingArticle);
+  if(!articles.length)return [];
+  const heading=(line(s.supplier_name)||'Leverancier onbekend').toLocaleUpperCase('nl-NL');
+  const blocks=articles.map(a=>{
+   const noteLines=a.note.split('\n');
+   return [
+    [a.sku,a.quantity==='Niet bekend'?'Aantal niet bekend':a.quantity+' stuks',a.order?'Order '+a.order:''].filter(Boolean).join(' | '),
+    ...(a.description?[a.description]:[]),
+    ...(a.note
+     ? ['LOSSEN: '+noteLines[0],...noteLines.slice(1).map(text=>text.trim()?'        '+text:'')]
+     : ['OPEN:   Nog geen losinstructie ingevuld.']),
+   ].join('\n');
+  });
+  return [[heading,'-'.repeat(56),blocks.join('\n\n')].join('\n')];
+ }).join('\n\n');
 }
 
 export function createUnloadingTxt(container, now=new Date()){
@@ -36,17 +59,12 @@ export function createUnloadingTxt(container, now=new Date()){
  const status=!articles.length?'CONCEPT - geen artikelregels':
   open?'CONCEPT - '+open+' van '+articles.length+(articles.length===1?' artikelregel':' artikelregels')+(open===1?' mist instructie':' missen instructies'):
   'Alle artikelregels ingevuld';
- const byArticle=articles.map((a,i)=>[
-  String(i+1).padStart(2,'0')+'  '+a.sku+'   |  '+(a.quantity==='Niet bekend'?'Aantal niet bekend':a.quantity+' stuks'),
-  ...[a.description,a.order?'Order: '+a.order:''].filter(Boolean).map(s=>'    '+s),
-  ...(a.note?a.note.split('\n').map(s=>'    '+s):['    OPEN - Geen losinstructie ontvangen.']),
- ].join('\n'));
  return crlf([
   header,'','Container       : '+(line(container.container_number)||'Niet bekend'),
   'Totaal dozen    : '+count(container.total_cartons),
   'Lossen gepland  : '+date(container.unloading_date),
   'Uitdraai        : '+stamp.format(now)+' (Nederlandse tijd)',
-  'Status          : '+status,'',byArticle.join('\n\n'),'',
+  'Status          : '+status,'',articleBlocksBySupplier(container),'',
   '-'.repeat(62),'Lege instructies zijn niet hetzelfde als "geen bijzonderheden".','='.repeat(62),''
  ].join('\n'));
 }

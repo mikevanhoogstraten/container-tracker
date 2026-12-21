@@ -18,7 +18,7 @@ test('TXT uses stored carton total, marks missing lines and preserves a real zer
  const txt=createUnloadingTxt(fixture,new Date('2027-01-14T09:30:00Z'));
  assert.match(txt,/Totaal dozen +: 1\.240/);
  assert.match(txt,/CONCEPT - 1 van 2 artikelregels mist instructie/);
- assert.match(txt,/OPEN - Geen losinstructie ontvangen/);
+ assert.match(txt,/OPEN: +Nog geen losinstructie ingevuld/);
  assert.match(txt,/Geen bijzondere instructies/);
  assert.equal(txt.replaceAll('\r\n','').includes('\n'),false);
  assert.match(createUnloadingTxt({...fixture,total_cartons:null}),/Totaal dozen +: Niet bekend/);
@@ -42,4 +42,23 @@ test('Outlook handoff encodes recipients and never truncates a long mail',()=>{
  assert.equal(decodeURIComponent(outlook.split('&body=')[1]),m.body);
  assert.equal(outlookMailto([],m.subject,m.body),null);
  assert.equal(outlookMailto(['a@example.test'],m.subject,'x'.repeat(2200)),null);
+});
+test('TXT groups blocks by supplier, keeps multiline instructions together, and marks blanks',()=>{
+ const multi={...fixture,container_suppliers:[
+  {supplier_name:'Voorbeeld A',article_lines:[
+   {article_number:'001247',order_number:'0004',description:'Deksels',quantity:8400,unloading_instructions:'1.000 stuks direct uitleveren.\r\n7.400 stuks op voorraad.'},
+   {article_number:'TRAY001',description:'Tray',quantity:4800,unloading_instructions:' '},
+  ]},
+  {supplier_name:'Voorbeeld B',article_lines:[{article_number:'CUP002',quantity:null,unloading_instructions:'Geen bijzondere instructies.'}]},
+  {supplier_name:'Lege groep',article_lines:[]},
+ ]};
+ const text=createUnloadingTxt(multi,new Date('2027-01-14T09:30:00Z'));
+ const expected=[
+  'VOORBEELD A','-'.repeat(56),'001247 | 8.400 stuks | Order 0004','Deksels',
+  'LOSSEN: 1.000 stuks direct uitleveren.','        7.400 stuks op voorraad.','',
+  'TRAY001 | 4.800 stuks','Tray','OPEN:   Nog geen losinstructie ingevuld.','',
+  'VOORBEELD B','-'.repeat(56),'CUP002 | Aantal niet bekend','LOSSEN: Geen bijzondere instructies.',
+ ].join('\r\n');
+ assert.ok(text.includes(expected));
+ assert.doesNotMatch(text,/LEGE GROEP|PRIVATE_BL/);
 });
