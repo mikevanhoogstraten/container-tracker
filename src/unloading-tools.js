@@ -1,4 +1,5 @@
 const header="                                                     /\\\n                                           ___       ||\n                 +-----------+-----------+-----------+||       _\n                 | . . . . . | . . . . . | . . . . . |||     _|_|_\n      +----------+-----------+-----------+-----------++|    /_[]__\\\n      |  =====   |  =   =    |  ====     |  : : : :  ||    | [] [] |\n      |     =    |  ==  =    |  =   =    |  : : : :  ||____|_______|\n      |    =     |  = = =    |  ====     |  : : : :  ||             \\\n      |   =      |  =  ==    |  =        |  : : : :  ||              \\\n      |  =====   |  =   =    |  =        |  : : : :  ||               |\n  ____+----------+-----------+-----------+-----------++_______________|\n  \\                                                                   /\n   \\________________________________________________________________/\n       ~~  ~~~~  ~~   ~~~~~   ~~   ~~~~   ~~   ~~~~~   ~~   ~~~~\n\n                    Z N P   L O S I N S T R U C T I E S\n============================================================================";
+const footer="                                    +--X--X--X--X--X--X--X--X--X--X--+\n                         _|_        ||         |                   ||\n                        |:::|       ||         J                   ||\n                      +-------+     ||       /   \\                 ||\n     +------+------+  | [] [] |     ||     +-------+               ||\n     |:::::|:::::|    +-------+     ||     |  ZNP  |               ||\n     +------+------+  | [] [] |     ||     +-------+               ||\n     |:::::|:::::|    |       |     ||                     _____   ||\n  ___+------+------+__|_______|_    ||                    | []  \\_ ||\n  \\   o   o   o   o     [ZNP]  /    ||  __________________|      _| ||\n   \\__________________________/     || |__________________|_______| ||\n  ~~~~~  ~~~~~  ~~~~~  ~~~~~        ||    O O              O    O   ||\n  ~~~~  ~~~~  ~~~~  ~~~~~     o=====||================================||==\n                                  |____________________________________|\n\n                         EINDE LOSINSTRUCTIES";
 const formatter=new Intl.NumberFormat('nl-NL',{maximumFractionDigits:8});
 const stamp=new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',dateStyle:'short',timeStyle:'short'});
 const idPattern=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
@@ -46,12 +47,12 @@ function articleBlocksBySupplier(container){
     [a.sku,a.quantity==='Niet bekend'?'Aantal niet bekend':a.quantity+' stuks',a.order?'Order '+a.order:''].filter(Boolean).join(' | '),
     ...(a.description?[a.description]:[]),
     ...(a.note
-     ? ['LOSSEN: '+noteLines[0],...noteLines.slice(1).map(text=>text.trim()?'        '+text:'')]
-     : ['OPEN:   Nog geen losinstructie ingevuld.']),
+     ? noteLines.map(text=>text.trim()?'    > '+text:'')
+     : ['    > OPEN: Nog geen losinstructie ingevuld.']),
    ].join('\n');
   });
-  return [[heading,'-'.repeat(56),blocks.join('\n\n')].join('\n')];
- }).join('\n\n');
+  return [[heading,'-'.repeat(56),blocks.join('\n\n\n')].join('\n')];
+ }).join('\n\n\n');
 }
 
 export function createUnloadingTxt(container, now=new Date()){
@@ -65,7 +66,7 @@ export function createUnloadingTxt(container, now=new Date()){
   'Lossen gepland  : '+date(container.unloading_date),
   'Uitdraai        : '+stamp.format(now)+' (Nederlandse tijd)',
   'Status          : '+status,'',articleBlocksBySupplier(container),'',
-  '-'.repeat(62),'Lege instructies zijn niet hetzelfde als "geen bijzonderheden".','='.repeat(62),''
+  footer,''
  ].join('\n'));
 }
 
