@@ -1,6 +1,8 @@
 import DesktopBoat,{BoatLoadingText,useBoatLoading} from './DesktopBoat.jsx';
 import {compareDashboardContainers} from './dashboard-order.js';
 import CambayExport from './CambayExport.jsx';
+import UnloadingTools from './UnloadingTools.jsx';
+import {readUnloadingLink} from './unloading-tools.js';
 import {aisCacheKey,writeAisCache} from './ais-cache.js';
 import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, House, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 import CarrierBrand,{CarrierCardMark} from './CarrierBrand.jsx';
@@ -161,14 +163,16 @@ function App(){
    if(!valid)return;
    setAccess(current=>({id,role:!error&&['inkoop','vertegenwoordiger'].includes(data)?data:null,error:!!error,
     dashboardPreviewEnabled:!error&&data==='inkoop'&&current?.id===id&&current.dashboardPreviewEnabled===true,
-    commodityPricesEnabled:!error&&data==='inkoop'&&current?.id===id&&current.commodityPricesEnabled===true}));
+    commodityPricesEnabled:!error&&data==='inkoop'&&current?.id===id&&current.commodityPricesEnabled===true,
+    unloadingToolsEnabled:false}));
    if(!error&&data==='inkoop'){
     // Fetch fresh admin-managed metadata, including for previously remembered sessions.
     db.auth.getUser(session.access_token).then(({data:{user},error})=>{
      if(valid&&!error&&user?.id===id){
       const dashboardPreviewEnabled=user.app_metadata?.tracker_rep_dashboard_preview===true;
       const commodityPricesEnabled=user.app_metadata?.tracker_commodity_prices===true;
-      setAccess(current=>current?.id===id&&current.role==='inkoop'?{...current,dashboardPreviewEnabled,commodityPricesEnabled}:current);
+      const unloadingToolsEnabled=user.app_metadata?.tracker_unloading_tools===true;
+      setAccess(current=>current?.id===id&&current.role==='inkoop'?{...current,dashboardPreviewEnabled,commodityPricesEnabled,unloadingToolsEnabled}:current);
      }
     }).catch(()=>{});
    }
@@ -201,14 +205,17 @@ function App(){
  if(!access||access.id!==session.user.id)return <main><p role="status">Accountrechten controleren…</p><button className="secondary" onClick={()=>db.auth.signOut()}>Uitloggen</button></main>;
  if(!access.role)return <main className="login tracker-login"><h1>Container Tracker</h1><p role="alert">{access.error?'Accountrechten konden niet worden opgehaald.':'Dit account heeft nog geen toegang. Vraag Inkoop om je account goed te keuren.'}</p>
   {access.error&&<button type="button" onClick={()=>{setAccess(null);setRetry(v=>v+1)}}>Opnieuw proberen</button>} <button type="button" className="secondary" onClick={()=>db.auth.signOut()}>Uitloggen</button></main>;
- return <TrackerApp key={session.user.id+':'+access.role} session={session} rep={access.role==='vertegenwoordiger'} dashboardPreviewEnabled={access.dashboardPreviewEnabled===true} commodityPricesEnabled={access.commodityPricesEnabled===true}/>;
+ return <TrackerApp key={session.user.id+':'+access.role} session={session} rep={access.role==='vertegenwoordiger'} dashboardPreviewEnabled={access.dashboardPreviewEnabled===true} commodityPricesEnabled={access.commodityPricesEnabled===true} unloadingToolsEnabled={access.unloadingToolsEnabled===true}/>;
 }
 
-function TrackerApp({session,rep,dashboardPreviewEnabled,commodityPricesEnabled}){
-const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(null),[view,setView]=useState(()=>rep?'search':location.hash==='#wereldkaart'?'world-map':location.hash==='#loas'?'loas':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
+function TrackerApp({session,rep,dashboardPreviewEnabled,commodityPricesEnabled,unloadingToolsEnabled}){
+const [unloadingTarget,setUnloadingTarget]=useState(()=>readUnloadingLink(window.location.hash));
+const [loadedOnce,setLoadedOnce]=useState(false);
+const scrolledUnloadingTarget=useRef(null);
+const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(unloadingTarget),[view,setView]=useState(()=>unloadingTarget?'detail':rep?'search':location.hash==='#wereldkaart'?'world-map':location.hash==='#loas'?'loas':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [articleResetVersion,setArticleResetVersion]=useState(0);
 const [confirmedEta,setConfirmedEta]=useState({});
-const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState('containers');
+const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState(unloadingTarget&&rep?'search':'containers');
 const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 // The existing server-managed preview permission is assigned to Mike only.
 const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
@@ -235,6 +242,21 @@ function openShipOnMap(container){
  setMapFocus({id:container.id,token:++focusSequence.current});
  setView('world-map');window.scrollTo(0,0);
 }
+function clearUnloadingLink(){
+ if(readUnloadingLink(window.location.hash))history.replaceState(history.state,'',location.pathname+location.search);
+ setUnloadingTarget(null);
+ scrolledUnloadingTarget.current=null;
+}
+useEffect(()=>{
+ const openLinked=()=>{
+  const id=readUnloadingLink(window.location.hash);
+  if(!id)return;
+  scrolledUnloadingTarget.current=null;
+  setUnloadingTarget(id);setSelected(id);setOrigin(rep?'search':'containers');setView('detail');
+ };
+ window.addEventListener('hashchange',openLinked);
+ return()=>window.removeEventListener('hashchange',openLinked);
+},[rep]);
 function changeView(next){
  if(next==='testv2'&&!canTestV2)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
@@ -243,6 +265,7 @@ function changeView(next){
  if(next===BL_PREVIEW&&!blPreviewEnabled)return;
  if(['commodity-prices','paper-prices','freight-prices'].includes(next)&&(!commodityPricesEnabled||rep))return;
  drawer.current?.close();
+ clearUnloadingLink();
  setMapFocus(null);
  if(next==='detail')setOrigin(rep?'search':'containers');
  setView(next);window.scrollTo(0,0);
@@ -250,6 +273,7 @@ function changeView(next){
 useEffect(()=>{if(view===BL_PREVIEW&&!blPreviewEnabled)setView(rep?'search':'dashboard')},[view,blPreviewEnabled,rep]);
 function openDetails(id){
  if(repDashboard&&!data.some(c=>c.id===id&&!c.archived))return;
+ clearUnloadingLink();
  setSelected(id);setOrigin(view);setView('detail');window.scrollTo(0,0);
 }
 async function saveNote(articleId,instructions){
@@ -304,7 +328,7 @@ async function load({quiet=false,isCurrent=()=>true}={}){
   const shipEntries=!shipChecks.error&&Array.isArray(shipChecks.data)?shipChecks.data.map(r=>[r.container_id,{...r,kind:'one_schedule'}]):[];
   const confirmedEntries=!verified.error&&Array.isArray(verified.data)?verified.data.map(r=>[r.container_id,r]):[];
   setConfirmedEta(Object.fromEntries([...shipEntries,...confirmedEntries]));
-  setData(result);if(!quiet)setError('');
+  setData(result);setLoadedOnce(true);if(!quiet)setError('');
  }catch(e){if(!quiet&&relevant())setError(e.message||'Containers zijn niet beschikbaar.')}
  finally{if(!quiet&&--foregroundLoads.current===0)setLoading(false)}
 }
@@ -661,7 +685,19 @@ async function removeActiveContainer(container){
  setDeleteNotice('Container '+container.container_number+' verwijderd.');
 }
 function archiveButton(c, archived){return <button type="button" className={archived?'secondary tracker-unloaded-button':'secondary'} disabled={archivingId!==null} onClick={()=>changeArchive(c,archived)}>{archivingId===c.id?'Bezig...':archived?'Gelost':'Terugzetten'}</button>}
-const current=data.find(x=>x.id===selected),voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=visibleDashboardQuery.trim().toLocaleLowerCase('nl');
+const current=data.find(x=>x.id===selected&&(!unloadingTarget||!x.archived));
+useEffect(()=>{
+ if(view!=='detail'||!unloadingTarget||current?.id!==unloadingTarget||scrolledUnloadingTarget.current===unloadingTarget)return;
+ const frame=requestAnimationFrame(()=>{
+  const heading=document.getElementById('tracker-losinstructies');
+  if(heading){scrolledUnloadingTarget.current=unloadingTarget;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
+ });
+ return()=>cancelAnimationFrame(frame);
+},[view,unloadingTarget,current?.id]);
+const linkedDetailsStatus=unloadingTarget
+ ? <p role="status">{error?'De container kon niet worden opgehaald. Ververs de tracker en probeer opnieuw.':loadedOnce?'Deze container is niet beschikbaar. Controleer de link of vraag Inkoop.':'Losinstructies laden…'}</p>
+ : null;
+const voyageEstimate=!rep&&current?currentVoyageSchedule(current):null,active=data.filter(c=>!c.archived).sort((a,b)=>{const date=c=>c.unloading_planned&&c.unloading_date?c.unloading_date:c.eta||'9999-12-31';return date(a).localeCompare(date(b))||String(a.container_number).localeCompare(String(b.container_number),'nl')});const searchTerm=visibleDashboardQuery.trim().toLocaleLowerCase('nl');
 const dashboardByEta=[...active].sort(compareDashboardContainers);
 const dashboardResults=searchTerm?dashboardByEta.filter(c=>{
   const fields=[c.container_number,c.vessel,...(repDashboard?[c.tracking_snapshot?.vessel]:[c.bl_number])];
@@ -766,10 +802,10 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {view==='world-map'&&<React.Suspense fallback={<BoatLoadingText>Wereldkaart laden…</BoatLoadingText>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} focusRequest={mapFocus}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
     {repSearchPage&&<RepresentativeSearch db={db} containers={data} query={repQuery} setQuery={setRepQuery} loading={loading} hasLoadError={Boolean(error)} onDetails={openDetails} formatDate={formatTrackerDate} renderEtaStatus={c=><EtaSuccessDot container={c}/>}/>}
-    {(rep||isRepPreview)&&view==='detail'&&(!current?<p>Kies eerst een container.</p>:<section>
+    {(rep||isRepPreview)&&view==='detail'&&(!current?(linkedDetailsStatus||<p>Kies eerst een container.</p>):<section>
      <div className="tracker-dashboard-heading tracker-detail-heading"><h1>{current.container_number}</h1><button type="button" className="secondary" onClick={()=>changeView(origin)}>Terug{origin==='search'||isRepSearchPreview?' naar zoeken':origin===REP_DASHBOARD_PREVIEW?' naar dashboard':''}</button></div>
      <article><h3>Containerstatus</h3><dl className="tracker-detail-facts"><div><dt>Verwachte aankomst in de haven</dt><dd>{current.eta?formatTrackerDate(current.eta):'Nog geen ETA'}</dd></div><div><dt>Bestemmingshaven</dt><dd>{port(current)}</dd></div><div><dt>Geplande losdatum</dt><dd>{formatTrackerDate(current.unloading_date)}</dd></div></dl></article>
-     <h2>Artikelen</h2>{current.container_suppliers.flatMap(s=>s.article_lines).map(i=><article key={i.id} className={'tracker-note-card'+(desktop?' tracker-rep-note-row':'')}>{isRepSearchPreview
+     <h2 id="tracker-losinstructies" tabIndex={unloadingTarget?-1:undefined}>Artikelen</h2>{current.container_suppliers.flatMap(s=>s.article_lines).map(i=><article key={i.id} className={'tracker-note-card'+(desktop?' tracker-rep-note-row':'')}>{isRepSearchPreview
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><p className="tracker-inline-note-text">{i.unloading_instructions||'Geen losinstructies ingevuld.'}</p></div></>
       : desktop
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><InlineUnloadingNote line={i} save={saveNote}/></div></>
@@ -798,7 +834,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
 </div><CarrierSuggestion number={draft.container_number} list={sealines} loaded={sealinesLoaded} value={newCarrier} onUse={setNewCarrier}/><button disabled={creatingContainer}>{creatingContainer?'Bezig met opslaan of zoeken…':'Container toevoegen'}</button></form><div className="tracker-active-container-heading"><h2>Actieve containers</h2><CambayExport db={db}/></div>{deleteNotice&&<p role="status">{deleteNotice}</p>}{active.length===0&&<p>Geen actieve containers.</p>}{active.map(c=><article key={c.id}><div className="between" style={{gap:12,flexWrap:'wrap'}}><div><b>{c.container_number}</b> · {c.vessel||'Boot onbekend'} · {c.container_suppliers.length} leveranciers{identifyCarrier(c)&&<p className="tracker-overview-carrier"><CarrierBrand identity={identifyCarrier(c)}/></p>}</div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="secondary tracker-open-details" onClick={()=>openDetails(c.id)}>Details</button>{archiveButton(c,true)}<button type="button" className="secondary tracker-delete-trigger" aria-label={'Verwijder container '+c.container_number} disabled={archivingId!==null||loading} onClick={()=>{setDeleteNotice('');setDeletingContainer(c)}}>Verwijderen</button></div></div></article>)}
 {deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
-{!rep&&!isRepPreview&&view==='detail'&&(!current?<p>Kies eerst een container op het dashboard.</p>:<>
+{!rep&&!isRepPreview&&view==='detail'&&(!current?(linkedDetailsStatus||<p>Kies eerst een container op het dashboard.</p>):<>
  <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy||creatingContainer} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>
@@ -822,5 +858,5 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
   <dl className="tracker-detail-facts">{[['vessel','Laatst gemeld schip'],['pol','Vertrekhaven'],['pod','Bestemmingshaven'],['status','Trackingstatus']].map(([k,l])=><div key={k}><dt>{l}</dt><dd>{current.tracking_snapshot[k]||'—'}</dd></div>)}</dl>
  </section>}
  <div className="grid">{[['vessel','Bootnaam'],['bl_number',trackingReferenceLabel],['eta','ETA'],['etd','ETD'],['actual_arrival','Werkelijke aankomst'],['unloading_date','Geplande losdatum']].map(([k,l])=><label key={k}>{l}<input type={['eta','etd','actual_arrival','unloading_date'].includes(k)?'date':'text'} defaultValue={current[k]||''} maxLength={k==='bl_number'?100:undefined} key={current.id+k+(['eta','vessel'].includes(k)?String(current[k]):'')} onBlur={e=>{const v=k==='bl_number'?e.target.value.trim():e.target.value||null;if(v!==current[k])act(update('containers',current.id,{[k]:v}))}}/></label>)}</div><ContainerDetailField key={'cartons-'+current.id} kind="cartons" value={current.total_cartons} onSave={v=>saveDetailField(current.id,null,'total_cartons',v)}/>{current.vessel?.trim()&&<p style={{marginTop:10,fontSize:13}}>Schip opzoeken: <VesselFinderLink name={current.vessel}/></p>}<VoyageFields key={current.id} container={current} onSave={async patch=>{await update('containers',current.id,patch);await load()}}/><div style={{marginTop:14,padding:12,background:'var(--tracker-raised,#f4f8fb)',borderRadius:8}}><label style={{display:'block',fontWeight:700,marginBottom:6}}>Rederij voor containertracking</label><p style={{fontSize:12,color:'var(--tracker-inline-52697c,#52697c)',margin:'0 0 8px'}}>Kies de werkelijke rederij op de boeking of Bill of Lading. Deze keuze wordt meegestuurd bij het ophalen van de ETA.</p><select aria-label="Rederij kiezen" value={current.carrier_override||''} onChange={e=>act(update('containers',current.id,{carrier_override:e.target.value||null}))} style={{maxWidth:320}}><option value="">Automatisch voorstel{carrierHint(current.container_number)?' ('+CARRIERS[carrierHint(current.container_number)]+')':' (onbekend)'}</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select>{!current.archived&&<CarrierSuggestion number={current.container_number} list={sealines} loaded={sealinesLoaded} value={current.carrier_override} onUse={v=>act(update('containers',current.id,{carrier_override:v}))}/>}<div style={{marginTop:9,fontSize:13,display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>{chosenCarrier(current)?<CarrierTracking container={current}/>:<span style={{color:'var(--tracker-inline-52697c,#52697c)'}}>Geen rederij herkend. Kies er hierboven handmatig een.</span>}<CopyContainerNumber number={current.container_number}/><CopyVesselName name={current.vessel}/></div>{chosenCarrier(current)==='ONE'&&<p style={{fontSize:12,color:'var(--tracker-inline-52697c,#52697c)',margin:'9px 0 0'}}>Bij ONE kies je Container No. en zoek je op containernummer.</p>}</div><p style={{fontSize:13,color:'var(--tracker-inline-52697c,#52697c)'}}>Voor de dashboardvolgorde telt de geplande losdatum alleen mee als ‘Lossen ingepland’ is aangevinkt. Anders gebruiken we ETA.</p></div></details></article>
- <h3>Leveranciers en artikelen</h3><article className="tracker-transport"><details key={current.id}><summary>Leverancier toevoegen</summary><form style={{marginTop:12}} onSubmit={e=>{e.preventDefault();if(!supplier)return;act(insert('container_suppliers',{container_id:current.id,supplier_name:supplier}));setSupplier('');setSupplierQuery('')}}><label>Zoek leverancier<input placeholder="Typ enkele letters uit de naam of de leverancierscode" value={supplierQuery} onChange={e=>{setSupplierQuery(e.target.value);setSupplier('')}} /></label><label>Kies leverancier<select required value={supplier} onChange={e=>setSupplier(e.target.value)}><option value="">Selecteer een leverancier</option>{supplierMatches.map(x=><option key={x.supplier_code} value={x.supplier_name}>{x.supplier_name} ({x.supplier_code})</option>)}{supplier&&!supplierMatches.some(x=>x.supplier_name===supplier)&&<option value={supplier}>{supplier}</option>}</select></label><button disabled={!supplier}>Toevoegen</button></form></details></article>{current.container_suppliers.map(s=><article key={s.id}><div className="between tracker-detail-supplier-heading"><h3>{s.supplier_name}</h3>{isCambaySupplier(s.supplier_name)&&<ContainerDetailField kind="invoice" value={s.invoice_reference} onSave={v=>saveDetailField(current.id,s.id,'invoice_reference',v)}/>}<button type="button" className="secondary" disabled={deletingSupplier!==null||editingArticle!==null||savingArticle||deletingArticle!==null} style={{color:'var(--tracker-danger,#b42318)'}} onClick={()=>removeSupplier(s)}>{deletingSupplier===s.id?'Verwijderen...':'Verwijderen'}</button></div>{[['deposit_paid','Aanbetaald'],['fully_paid','Volledig betaald']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={s[k]} onChange={e=>act(update('container_suppliers',s.id,{[k]:e.target.checked}))}/>{l}</label>)}{renderSupplierArticles(s)}{!desktop&&s.article_lines.length>0&&<div className="tracker-buyer-notes">{s.article_lines.map(i=><UnloadingNote key={i.id} line={i} save={saveNote}/>)}</div>}<div style={{marginTop:12}}><button type="button" className="secondary" disabled={addingArticle||savingArticle||editingArticle!==null||deletingArticle!==null} onClick={()=>toggleSupplierArticleForm(s.id)}>{addingForSupplier===s.id?"Invoerveld sluiten":"+ Artikel toevoegen"}</button></div>{addingForSupplier===s.id&&<div style={{marginTop:16,padding:16,borderRadius:10,background:'var(--tracker-raised,#f4f8fb)'}}><h4 style={{margin:'0 0 12px'}}>Nieuw artikel voor {s.supplier_name}</h4><form className="grid" onSubmit={e=>addArticleToSupplier(e,s.id)}><ArticleNumberField key={s.id} client={db} line={line} setLine={setLine} setError={setError} desktop={desktop} resetVersion={articleResetVersion} disabled={addingArticle}/><label>Ordernummer<input disabled={addingArticle} value={line.order_number} onChange={e=>setLine(v=>({...v,order_number:e.target.value}))}/></label><label>Omschrijving<input disabled={addingArticle} value={line.description} onChange={e=>setLine(v=>({...v,description:e.target.value}))} placeholder="Automatisch bij keuze artikel, ook aanpasbaar"/></label><label>Aantal<input disabled={addingArticle} required type="number" min="0" value={line.quantity} onChange={e=>setLine(v=>({...v,quantity:e.target.value}))}/></label><div style={{display:'flex',gap:8,alignItems:'end',flexWrap:'wrap'}}><button type="submit" disabled={addingArticle}>{addingArticle?'Opslaan...':'Artikel opslaan'}</button><button type="button" className="secondary" disabled={addingArticle} onClick={()=>toggleSupplierArticleForm(s.id)}>Annuleren</button></div></form></div>}</article>)}<ContainerDocuments key={current.id} containerId={current.id}/></>)}{!repSearchPage&&<footer className="tracker-footer">Container Tracker · Inkoop en logistiek</footer>}</div></div></div></main></DesktopBoat>}
+ <div className="tracker-unload-tools-title"><h3 id="tracker-losinstructies" tabIndex={unloadingTarget?-1:undefined}>Leveranciers en artikelen</h3>{unloadingToolsEnabled&&<UnloadingTools key={current.id} db={db} container={current}/>}</div><article className="tracker-transport"><details key={current.id}><summary>Leverancier toevoegen</summary><form style={{marginTop:12}} onSubmit={e=>{e.preventDefault();if(!supplier)return;act(insert('container_suppliers',{container_id:current.id,supplier_name:supplier}));setSupplier('');setSupplierQuery('')}}><label>Zoek leverancier<input placeholder="Typ enkele letters uit de naam of de leverancierscode" value={supplierQuery} onChange={e=>{setSupplierQuery(e.target.value);setSupplier('')}} /></label><label>Kies leverancier<select required value={supplier} onChange={e=>setSupplier(e.target.value)}><option value="">Selecteer een leverancier</option>{supplierMatches.map(x=><option key={x.supplier_code} value={x.supplier_name}>{x.supplier_name} ({x.supplier_code})</option>)}{supplier&&!supplierMatches.some(x=>x.supplier_name===supplier)&&<option value={supplier}>{supplier}</option>}</select></label><button disabled={!supplier}>Toevoegen</button></form></details></article>{current.container_suppliers.map(s=><article key={s.id}><div className="between tracker-detail-supplier-heading"><h3>{s.supplier_name}</h3>{isCambaySupplier(s.supplier_name)&&<ContainerDetailField kind="invoice" value={s.invoice_reference} onSave={v=>saveDetailField(current.id,s.id,'invoice_reference',v)}/>}<button type="button" className="secondary" disabled={deletingSupplier!==null||editingArticle!==null||savingArticle||deletingArticle!==null} style={{color:'var(--tracker-danger,#b42318)'}} onClick={()=>removeSupplier(s)}>{deletingSupplier===s.id?'Verwijderen...':'Verwijderen'}</button></div>{[['deposit_paid','Aanbetaald'],['fully_paid','Volledig betaald']].map(([k,l])=><label className="check" key={k}><input type="checkbox" checked={s[k]} onChange={e=>act(update('container_suppliers',s.id,{[k]:e.target.checked}))}/>{l}</label>)}{renderSupplierArticles(s)}{!desktop&&s.article_lines.length>0&&<div className="tracker-buyer-notes">{s.article_lines.map(i=><UnloadingNote key={i.id} line={i} save={saveNote}/>)}</div>}<div style={{marginTop:12}}><button type="button" className="secondary" disabled={addingArticle||savingArticle||editingArticle!==null||deletingArticle!==null} onClick={()=>toggleSupplierArticleForm(s.id)}>{addingForSupplier===s.id?"Invoerveld sluiten":"+ Artikel toevoegen"}</button></div>{addingForSupplier===s.id&&<div style={{marginTop:16,padding:16,borderRadius:10,background:'var(--tracker-raised,#f4f8fb)'}}><h4 style={{margin:'0 0 12px'}}>Nieuw artikel voor {s.supplier_name}</h4><form className="grid" onSubmit={e=>addArticleToSupplier(e,s.id)}><ArticleNumberField key={s.id} client={db} line={line} setLine={setLine} setError={setError} desktop={desktop} resetVersion={articleResetVersion} disabled={addingArticle}/><label>Ordernummer<input disabled={addingArticle} value={line.order_number} onChange={e=>setLine(v=>({...v,order_number:e.target.value}))}/></label><label>Omschrijving<input disabled={addingArticle} value={line.description} onChange={e=>setLine(v=>({...v,description:e.target.value}))} placeholder="Automatisch bij keuze artikel, ook aanpasbaar"/></label><label>Aantal<input disabled={addingArticle} required type="number" min="0" value={line.quantity} onChange={e=>setLine(v=>({...v,quantity:e.target.value}))}/></label><div style={{display:'flex',gap:8,alignItems:'end',flexWrap:'wrap'}}><button type="submit" disabled={addingArticle}>{addingArticle?'Opslaan...':'Artikel opslaan'}</button><button type="button" className="secondary" disabled={addingArticle} onClick={()=>toggleSupplierArticleForm(s.id)}>Annuleren</button></div></form></div>}</article>)}<ContainerDocuments key={current.id} containerId={current.id}/></>)}{!repSearchPage&&<footer className="tracker-footer">Container Tracker · Inkoop en logistiek</footer>}</div></div></div></main></DesktopBoat>}
 createRoot(document.getElementById('root')).render(<App/>);
