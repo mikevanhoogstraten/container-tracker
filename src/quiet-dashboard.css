@@ -1,0 +1,21 @@
+/* Scoped to the desktop test page; no overrides on the standard dashboard. */
+[data-quiet-dashboard] .tracker-dashboard-heading{margin:0 0 9px}[data-quiet-dashboard] .tracker-search{margin-bottom:20px}[data-quiet-dashboard] .container-dashboard-grid{gap:16px;align-items:start}
+[data-quiet-dashboard] .tracker-container-card{padding:16px!important;display:flex!important;flex-direction:column;gap:12px;background:#262637!important;min-height:0!important}
+[data-quiet-dashboard] .tracker-card-header{margin:0!important;align-items:flex-start!important;gap:6px}[data-quiet-dashboard] .tracker-card-actions{gap:2px!important}
+[data-quiet-dashboard] .tracker-card-name{display:flex;flex-direction:column;gap:3px}[data-quiet-dashboard] .tracker-card-name h3{margin:0!important}
+[data-quiet-dashboard] .tracker-card-cartons{margin:0!important;align-self:start;color:#bac2de!important;font-size:11px!important}
+[data-quiet-dashboard] .tracker-card-dates{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important;margin:0!important}
+[data-quiet-dashboard] .tracker-card-dates>div{background:#1e1e2e!important;padding:9px 10px!important;border-radius:8px;display:flex;flex-direction:column;gap:4px;min-height:57px}
+[data-quiet-dashboard] .tracker-card-dates>div strong{font-size:15px!important;font-weight:650}[data-quiet-dashboard] .tracker-eta-one-source{font-size:10px}
+[data-quiet-dashboard] .tracker-card-meta{margin:0!important;display:grid;grid-template-columns:1fr 1fr;gap:5px!important}[data-quiet-dashboard] .tracker-card-meta dd{font-size:11px!important;color:#a6adc8}
+[data-quiet-dashboard] .tracker-card-status{margin:0!important;gap:9px!important;display:flex!important;flex-wrap:wrap}
+[data-quiet-dashboard] .tracker-card-suppliers{margin:0!important;padding:9px 10px!important;background:#202031!important;border-radius:8px}
+[data-quiet-dashboard] .tracker-card-suppliers>div{display:block!important}[data-quiet-dashboard] .tracker-supplier{display:flex!important;gap:5px 8px;flex-wrap:wrap;align-items:baseline;background:none!important;padding:0!important;margin:0!important}
+[data-quiet-dashboard] .tracker-supplier+.tracker-supplier{margin-top:8px!important}[data-quiet-dashboard] .tracker-supplier strong{display:block;width:100%;margin:0!important;font-size:11px!important;color:#bac2de}
+[data-quiet-dashboard] .tracker-article-number{font-variant-numeric:tabular-nums;font-size:11px!important;margin:0!important;color:#cdd6f4!important;background:#313244;border-radius:4px;padding:2px 6px}
+[data-quiet-dashboard] .tracker-card-footer{margin:0!important;padding:0!important;border:0!important}[data-quiet-dashboard] .tracker-card-footer .tracker-open-details{color:#b4befe!important}[data-quiet-dashboard] .tracker-card-footer .tracker-unloaded-button{color:#a6adc8!important}
+
+[data-quiet-dashboard] .tracker-card-header{min-height:54px}[data-quiet-dashboard] .tracker-card-name-carrier{order:1}[data-quiet-dashboard] .tracker-card-cartons{order:2}[data-quiet-dashboard] .tracker-card-actions :is(a,button){background:transparent!important}[data-quiet-dashboard] .tracker-card-actions :is(a,button):hover{background:#313244!important}[data-quiet-dashboard] .tracker-card-dates{background:transparent!important;padding:0!important}[data-quiet-dashboard] .tracker-card-dates>div{min-height:62px}
+
+[data-quiet-dashboard] .quiet-dashboard-badge{align-self:center;color:#b4befe;background:#313244;border-radius:4px;padding:3px 7px;font-size:11px;font-weight:600;white-space:nowrap}
+[data-quiet-dashboard] .tracker-card-meta dd{overflow-wrap:anywhere}

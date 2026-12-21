@@ -26,6 +26,7 @@ import {createLoginSessionStorage} from './login-session.js';
 import {watchIphoneResume} from './iphone-resume.js';
 import './login-session.css';
 import './testv2.css';
+import './quiet-dashboard.css';
 import {Calendar,Info} from 'lucide-react';
 const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 const loginSession=url&&key?createLoginSessionStorage(url):null;
@@ -36,6 +37,7 @@ const CommodityPrices=React.lazy(()=>import('./CommodityPrices.jsx'));
 const PaperPrices=React.lazy(()=>import('./PaperPrices.jsx'));
 const FreightTrend=React.lazy(()=>import('./FreightTrend.jsx'));
 const BL_PREVIEW='bl-preview';
+const QUIET_DASHBOARD='quiet-dashboard';
 // Temporary Inkoop-only navigation entry; remove by turning this flag off.
 const REP_START_PREVIEW='rep-start-preview';
 const REP_DASHBOARD_PREVIEW='rep-dashboard-preview';
@@ -221,6 +223,10 @@ const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
 const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
+const canQuietDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
+const quietDashboard=canQuietDashboard&&view===QUIET_DASHBOARD;
+const [quietDashboardQuery,setQuietDashboardQuery]=useState('');
+useEffect(()=>{if(view===QUIET_DASHBOARD&&!canQuietDashboard)setView(rep?'search':'dashboard')},[view,canQuietDashboard,rep]);
 const [testQuery,setTestQuery]=useState('');
 useEffect(()=>{if(view==='testv2'&&!canTestV2)setView('dashboard')},[view,canTestV2]);
 const previewRoute=view==='detail'?origin:view;
@@ -229,8 +235,8 @@ const isRepDashboardPreview=dashboardPreviewEnabled&&previewRoute===REP_DASHBOAR
 const isRepPreview=isRepSearchPreview||isRepDashboardPreview;
 const repDashboard=rep||isRepDashboardPreview;
 const [repDashboardQuery,setRepDashboardQuery]=useState('');
-const visibleDashboardQuery=testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
-const setVisibleDashboardQuery=testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
+const visibleDashboardQuery=quietDashboard?quietDashboardQuery:testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
+const setVisibleDashboardQuery=quietDashboard?setQuietDashboardQuery:testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
 const creationLocked=useRef(false);
 const loadEpoch=useRef(0),foregroundLoads=useRef(0);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
@@ -259,6 +265,7 @@ useEffect(()=>{
 },[rep]);
 function changeView(next){
  if(next==='testv2'&&!canTestV2)return;
+ if(next===QUIET_DASHBOARD&&!canQuietDashboard)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  if(next===REP_DASHBOARD_PREVIEW&&!dashboardPreviewEnabled)return;
@@ -642,33 +649,37 @@ function dashboardCard(c){
   </div>):'Geen leveranciers'}</div>
   <button type="button" className="v2-details" onClick={()=>openDetails(c.id)}><Info size={19}/>Details</button>
  </article>;
+ const cardMeta=<dl className="tracker-card-meta">
+   {repDashboard?<div><dt>Haven</dt><dd title={port(c)}>{port(c)}</dd></div>:<div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>}
+   <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
+  </dl>;
+ const cartonCount=cartonLabel&&<span className="tracker-card-cartons" title="Totaal aantal dozen">{cartonLabel}</span>;
+ const missingDate=quietDashboard?'Niet bekend':'—';
  return <article key={c.id} className="tracker-container-card">
   <div className="tracker-card-header">
-   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}</div></div>
+   <div className="tracker-card-identity"><CarrierCardMark identity={brand}/><div className="tracker-card-name"><h3>{c.container_number}</h3>{brand&&<span className="tracker-card-name-carrier" title={brand.name}>{brand.name}</span>}{quietDashboard&&cartonCount}</div></div>
    <DashboardTrackingActions container={c} representative={repDashboard} brand={brand}/>
   </div>
   <div className="tracker-card-dates">
-   <div><small>Verwachte aankomst</small><strong>{formatDate(c.eta)} <EtaSuccessDot container={c}/></strong></div>
-   <div><small>Losdatum</small><strong>{formatDate(c.unloading_date)}</strong></div>
+   <div><small>{quietDashboard?'ETA haven':'Verwachte aankomst'}</small><strong>{c.eta?formatDate(c.eta):missingDate} <EtaSuccessDot container={c}/></strong></div>
+   <div><small>Losdatum</small><strong>{c.unloading_date?formatDate(c.unloading_date):missingDate}</strong></div>
   </div>
 
-  <dl className="tracker-card-meta">
-   {repDashboard?<div><dt>Haven</dt><dd title={port(c)}>{port(c)}</dd></div>:<div><dt>BL</dt><dd title={c.bl_number||undefined}>{c.bl_number||'—'}</dd></div>}
-   <div><dt>Schip</dt><dd title={c.tracking_snapshot?.vessel||c.vessel||undefined}>{c.tracking_snapshot?.vessel||c.vessel||'—'}</dd></div>
-  </dl>
-  <div className={'tracker-card-status'+(cartonLabel?' tracker-card-status-with-cartons':'')}>
+  {!quietDashboard&&cardMeta}
+  <div className={'tracker-card-status'+(cartonLabel&&!quietDashboard?' tracker-card-status-with-cartons':'')}>
    {!repDashboard&&<><StatusIndicator label="Vrijgegeven" shortLabel="Vrij" checked={!!c.released}/>
    <StatusIndicator label="Documenten EMQ" shortLabel="EMQ" checked={!!c.documents_emq}/></>}
    <StatusIndicator label="Lossen ingepland" shortLabel="Lossen" checked={!!c.unloading_planned}/>
    {!repDashboard&&<StatusIndicator label="Controle kostprijs" shortLabel="Kostprijs" checked={!!c.cost_price_checked}/>}
-   {cartonLabel&&<span className="tracker-card-cartons" title="Totaal aantal dozen">{cartonLabel}</span>}
+   {!quietDashboard&&cartonCount}
   </div>
   <div className="tracker-card-suppliers">
-   <small>{repDashboard?'Artikelen':'Leveranciers en artikelen'}</small>
+   {!quietDashboard&&<small>{repDashboard?'Artikelen':'Leveranciers en artikelen'}</small>}
    <div>
     {groups.length===0?<span className="tracker-supplier-empty">{repDashboard?'Geen artikelen':'Geen leveranciers'}</span>:groups.map((s,index)=><div key={s.id??s.article_lines?.[0]?.id??index} className="tracker-supplier">{!repDashboard&&<strong>{s.supplier_name}</strong>}{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
    </div>
   </div>
+  {quietDashboard&&cardMeta}
   <div className="tracker-card-footer">
    <button type="button" className="secondary tracker-details-button tracker-open-details" aria-label={repDashboard?'Details '+c.container_number:undefined} onClick={()=>openDetails(c.id)}>Details <ArrowUpRight size={14} aria-hidden="true"/></button>
    {!repDashboard&&archiveButton(c,true)}
@@ -715,6 +726,7 @@ const navigation=rep?[
  ['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
  ...(commodityPricesEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier'],['freight-prices',Box,'Containerprijzen']]:[]),
+ ...(canQuietDashboard?[[QUIET_DASHBOARD,LayoutDashboard,'Dashboard test · Rustige kaarten']]:[]),
  ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
  ...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[]),
  ...(dashboardPreviewEnabled?[[REP_DASHBOARD_PREVIEW,LayoutDashboard,'Dashboard vertegenwoordigers']]:[])
@@ -811,10 +823,10 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><InlineUnloadingNote line={i} save={saveNote}/></div></>
       : <><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></>}</article>)}
     </section>)}
-    {(testV2||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
-     <section className="tracker-flat-dashboard" aria-labelledby="tracker-dashboard-title">
-      {desktop&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
-      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1></div>
+    {(testV2||quietDashboard||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
+     <section className="tracker-flat-dashboard" data-quiet-dashboard={quietDashboard||undefined} aria-labelledby="tracker-dashboard-title">
+      {desktop&&!quietDashboard&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
+      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1>{quietDashboard&&<span className="quiet-dashboard-badge">Testpagina</span>}</div>
       <div className="tracker-search">
        <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?(repDashboard?'Zoek op container, schip of artikel':'Zoek op container, B/L, boeking, schip, artikel of order'):'Zoek in containers'} value={visibleDashboardQuery} onChange={e=>{setVisibleDashboardQuery(e.target.value)}}/></div>
        {visibleDashboardQuery&&<button type="button" className="secondary" onClick={()=>{setVisibleDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
@@ -835,7 +847,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
 {deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
 {!rep&&!isRepPreview&&view==='detail'&&(!current?(linkedDetailsStatus||<p>Kies eerst een container op het dashboard.</p>):<>
- <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
+ <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin===QUIET_DASHBOARD&&canQuietDashboard?QUIET_DASHBOARD:origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy||creatingContainer} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>
   <dl className="tracker-detail-facts">
