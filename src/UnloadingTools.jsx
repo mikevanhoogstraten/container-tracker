@@ -3,6 +3,13 @@ import {Download,Mail,X} from 'lucide-react';
 import {createUnloadingMail,createUnloadingTxt,outlookMailto,unloadingRows,validRecipients} from './unloading-tools.js';
 import './unloading-tools.css';
 
+export function UnloadingProgress({container}){
+ const articles=unloadingRows(container);
+ if(!articles.length)return null;
+ const open=articles.filter(a=>!a.note).length;
+ return <small className="tracker-unload-progress">Losinstructies: {articles.length-open} van {articles.length} ingevuld{open>0?' · '+open+' '+(open===1?'staat':'staan')+' nog open':''}</small>;
+}
+
 export default function UnloadingTools({db,container}){
  const ref=useRef(null);
  const mounted=useRef(true);
@@ -13,7 +20,6 @@ export default function UnloadingTools({db,container}){
  const [notice,setNotice]=useState('');
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const articles=unloadingRows(container);
- const open=articles.filter(a=>!a.note).length;
  const mail=createUnloadingMail(container,{href:window.location.href,deadline});
  const to=recipients.join('; ');
  const href=outlookMailto(recipients,mail.subject,mail.body);
@@ -42,12 +48,9 @@ export default function UnloadingTools({db,container}){
   try{await navigator.clipboard.writeText(value);setNotice(caption+' gekopieerd.');}
   catch{setNotice('Kopiëren lukte niet. Selecteer de tekst en kopieer handmatig.');}
  }
- return <div className="tracker-unload-tools">
-  <div className="tracker-unload-tool-actions">
+ return <>
    <button className="secondary tracker-unload-request" type="button" disabled={container.archived||!articles.length} onClick={show}><Mail size={17} aria-hidden="true"/> Losinstructies opvragen</button>
    <button className="secondary tracker-unload-export" type="button" onClick={download}><Download size={17} aria-hidden="true"/> Uitdraai (.txt)</button>
-  </div>
-  {articles.length>0&&<small>Losinstructies: {articles.length-open} van {articles.length} ingevuld{open>0?' · '+open+' '+(open===1?'staat':'staan')+' nog open':''}</small>}
   <dialog ref={ref} className="tracker-unload-mail-dialog" aria-label="Losinstructies opvragen">
    <div className="tracker-unload-mail-heading"><h2>Losinstructies opvragen</h2><button className="secondary" type="button" aria-label="Sluiten" onClick={()=>ref.current?.close()}><X size={18}/></button></div>
    <p>Controleer het concept. Je verstuurt het zelf vanuit je mailprogramma.</p>
@@ -71,5 +74,5 @@ export default function UnloadingTools({db,container}){
    </div>
    {notice&&<p role="status">{notice}</p>}
   </dialog>
- </div>;
+ </>;
 }

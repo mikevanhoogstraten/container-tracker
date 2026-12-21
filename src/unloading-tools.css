@@ -1,11 +1,8 @@
-.tracker-unload-tools-title:has(.tracker-unload-tools){display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px 18px}
-.tracker-unload-tools-title:has(.tracker-unload-tools) h3{margin:0}
-.tracker-unload-tools{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-block:4px}
-.tracker-unload-tools small{color:var(--mocha-subtext0,#a6adc8)}
-.tracker-unload-tool-actions{display:flex;flex-wrap:wrap;gap:4px 10px}
-.tracker-content .tracker-unload-tool-actions button.secondary{background:transparent!important;display:inline-flex;align-items:center;gap:7px;min-height:36px}
-.tracker-content .tracker-unload-request.secondary{color:var(--mocha-mauve,#cba6f7)}
-.tracker-content .tracker-unload-export.secondary{color:var(--mocha-green,#a6e3a1)}
+/* Match the adjacent Gelost action; maintain a separate progress count at Articles. */
+.tracker-unload-tools-title:has(.tracker-unload-progress){display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px 18px}
+.tracker-unload-tools-title:has(.tracker-unload-progress) h3{margin:0}
+.tracker-unload-progress{color:var(--mocha-subtext0,#a6adc8)}
+.tracker-content .tracker-detail-archive > button.secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:39px;max-width:100%;margin:0}
 .tracker-unload-mail-dialog{width:min(760px,94vw);max-width:760px;max-height:92dvh;background:var(--mocha-surface0,#313244);color:var(--mocha-text,#cdd6f4);border:0;border-radius:14px;padding:20px;box-shadow:0 20px 70px #11111bd9;overflow:auto}
 .tracker-unload-mail-dialog::backdrop{background:#11111bd0}
 .tracker-unload-mail-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -18,4 +15,4 @@
 .tracker-unload-mail-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
 .tracker-unload-mail-buttons .tracker-unload-open-mail{color:#181825!important;background:#b4befe;font-weight:650;padding:9px 12px;border-radius:8px;text-decoration:none}
 #tracker-losinstructies{scroll-margin-top:70px}
-@media(max-width:760px){.tracker-unload-tools-title:has(.tracker-unload-tools){grid-template-columns:1fr}.tracker-unload-tools{align-items:flex-start}.tracker-unload-mail-dialog{padding:14px}}
+@media(max-width:760px){.tracker-unload-tools-title:has(.tracker-unload-progress){grid-template-columns:1fr}.tracker-unload-mail-dialog{padding:14px}}
