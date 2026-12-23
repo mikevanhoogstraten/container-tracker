@@ -387,6 +387,105 @@ function LosCalendar({containers,week,setWeek,identifyCarrier,onDetails,loading,
  </section>;
 }
 
+
+const STATS_2027='statistics-2027';
+function etaDateDiff(first,current){
+ const valid=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
+ return valid(first)&&valid(current)?Math.round((Date.parse(current+'T00:00:00Z')-Date.parse(first+'T00:00:00Z'))/86400000):null;
+}
+function EtaBaselineHover({container,baseline,check,children}){
+ const anchor=useRef(null),tip=useRef(null);
+ const [position,setPosition]=useState(null);
+ const delta=etaDateDiff(baseline?.first_eta,container.eta);
+ const diff=delta===null?'Niet beschikbaar':delta===0?'Geen verschil':Math.abs(delta)+(Math.abs(delta)===1?' dag':' dagen')+(delta>0?' later':' eerder');
+ const format=d=>d?formatTrackerDate(d):'Niet bekend';
+ const verified=check?.eta===container.eta&&Boolean(check?.attempted_at);
+ const title=baseline?.is_startmeting?'ETA sinds startmeting':'ETA sinds eerste meting';
+ const show=()=>{const r=anchor.current?.getBoundingClientRect();if(r)setPosition({x:r.left+r.width/2,y:r.top,bottom:r.bottom})};
+ const hide=()=>setPosition(null);
+ useEffect(()=>{if(!position)return;const close=e=>{if(e.type!=='keydown'||e.key==='Escape')hide()};window.addEventListener('keydown',close);window.addEventListener('scroll',close,true);window.addEventListener('resize',close);window.addEventListener('blur',close);return()=>{window.removeEventListener('keydown',close);window.removeEventListener('scroll',close,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close)}},[position]);
+ const safeLeft=position?Math.max(10,Math.min(window.innerWidth-320,position.x-155)):0;
+ return <><strong ref={anchor} tabIndex={0} style={{cursor:'help',outlineOffset:3}} aria-label={format(container.eta)+'. '+(baseline?.is_startmeting?'Startmeting: ':'Eerste ETA: ')+format(baseline?.first_eta)+'. '+diff} onPointerEnter={show} onPointerLeave={hide} onFocus={show} onBlur={hide}>{children}</strong>
+ {position&&createPortal(<div ref={tip} role="tooltip" style={{position:'fixed',zIndex:10001,pointerEvents:'none',left:safeLeft,top:position.y>275?position.y-10:position.bottom+10,transform:position.y>275?'translateY(-100%)':undefined,width:310,maxWidth:'calc(100vw - 20px)',padding:'14px 16px',background:'#313244',color:'#cdd6f4',borderRadius:10,boxShadow:'0 9px 28px #11111bb0',font:'13px/1.35 Inter,Segoe UI,sans-serif'}}>
+ <h3 style={{color:'#cba6f7',fontSize:14,margin:'0 0 12px'}}>{title}</h3>
+ <dl style={{display:'grid',gap:8,margin:0}}>{[[baseline?.is_startmeting?'Start-ETA':'Eerste ETA',format(baseline?.first_eta)],['Huidige ETA',format(container.eta)],['Verschil',diff],['Vastgelegd op',formatTrackerTime(baseline?.first_checked_at)||'—'],['Bron eerste meting',baseline?.first_source||'—'],['Laatste bevestiging',verified?formatTrackerTime(check.attempted_at):'Niet bevestigd']].map(([label,value])=><div key={label} style={{display:'flex',justifyContent:'space-between',gap:10}}><dt style={{color:'#a6adc8'}}>{label}</dt><dd style={{margin:0,textAlign:'right',fontWeight:600,color:label==='Verschil'?(delta>0?'#f38ba8':delta<0?'#a6e3a1':'#cdd6f4'):'#cdd6f4'}}>{value}</dd></div>)}</dl>
+ {baseline?.is_startmeting&&<p style={{fontSize:11,color:'#a6adc8',margin:'10px 0 0'}}>Oorspronkelijke historie ontbreekt; vergelijking vanaf vastgelegde startmeting.</p>}
+ {!baseline&&<p style={{fontSize:11,color:'#a6adc8',margin:'10px 0 0'}}>Nog geen automatische ETA vastgelegd.</p>}
+ {(baseline?.first_source==='ONE-vaarschema'||check?.kind==='one_schedule')&&<p style={{fontSize:11,color:'#a6adc8',margin:'8px 0 0'}}>ONE-vaarschema is een scheeps-ETA, geen bevestiging op containerniveau.</p>}
+ </div>,document.body)}</>;
+}
+const statsMonths=['Jan','Feb','Mrt','Apr','Mei','Jun','Jul','Aug','Sep','Okt','Nov','Dec'];
+const statsMonthNames=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+function statsSummary(rows){
+ return rows.reduce((a,r)=>{const n=losCartons(r);a.count++;if(n===null)a.unknown++;else{a.known++;a.boxes+=n}return a},{count:0,boxes:0,known:0,unknown:0});
+}
+function statsGroups(rows,key,identifyCarrier){
+ const map=new Map();
+ for(const r of rows){
+  const names=key==='carrier'?[identifyCarrier(r)?.name||'Rederij onbekend']:r.suppliers?.length?[...new Set(r.suppliers.map(x=>String(x).trim()).filter(Boolean))]:['Leverancier onbekend'];
+  for(const name of names){if(!map.has(name))map.set(name,[]);map.get(name).push(r)}
+ }
+ return [...map.entries()].map(([name,group])=>({name,...statsSummary(group)})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'nl'));
+}
+function StatsChart({monthly,kind,available,selected,onMonth}){
+ const w=610,h=208,left=35,right=7,top=21,bottom=29,usable=w-left-right,base=h-bottom,range=base-top,col=usable/12;
+ const vals=monthly.map(x=>kind==='count'?x.count:x.boxes);
+ const step=kind==='count'?4:4000,max=Math.ceil(Math.max(1,...vals)/step)*step;
+ return <svg viewBox={`0 0 ${w} ${h}`} role="group" aria-label={kind==='count'?'Containers per maand':'Dozen per maand'}>
+ {Array.from({length:5},(_,i)=>{const value=max*i/4,y=base-range*i/4;return <g key={i}><line x1={left} x2={w-right} y1={y} y2={y} stroke="#313244"/><text x={left-7} y={y+4} className="stats-axis" textAnchor="end">{kind==='count'?losNumber.format(value):losNumber.format(Math.round(value/1000))+'k'}</text></g>})}
+ {vals.map((v,i)=>{const x=left+col*i+(col-24)/2,bh=v/max*range,future=i>=available,sel=selected===i;const label=future?'—':losNumber.format(v);
+ return <g key={i} role={future?undefined:'button'} tabIndex={future?undefined:0} aria-pressed={future?undefined:sel} aria-label={future?undefined:statsMonthNames[i]+': '+label} style={{cursor:future?'default':'pointer'}} onClick={()=>!future&&onMonth(i)} onKeyDown={e=>{if(!future&&(e.key==='Enter'||e.key===' ')){e.preventDefault();onMonth(i)}}}>
+ <title>{future?'Toekomstige maand':statsMonthNames[i]+': '+label+(kind==='count'?' containers':' bekende dozen'+(monthly[i].unknown?' ('+monthly[i].unknown+' onbekend)':''))}</title>
+ <rect x={x} y={future?base-2:base-bh} width={24} height={future?2:bh} rx={4} fill={future?'#45475a':kind==='count'?'#b4befe':'#a6e3a1'} opacity={selected!==null&&!sel&&!future ? 0.45 : 1}/>
+ <text x={x+12} y={future?base-9:base-bh-7} className={future?'stats-future':'stats-num'} textAnchor="middle">{label}</text><text x={x+12} y={h-7} className="stats-axis" style={sel?{fill:'#cba6f7',fontWeight:700}:undefined} textAnchor="middle">{statsMonths[i]}</text>
+ </g>})}</svg>;
+}
+function Stats2027({db,identifyCarrier}){
+ const [rows,setRows]=useState(null),[error,setError]=useState(''),[last,setLast]=useState(null),[month,setMonth]=useState(null),[monitor,setMonitor]=useState(false);
+ const section=useRef(null),busy=useRef(false);
+ useEffect(()=>{let active=true;async function refresh(){if(busy.current||document.visibilityState==='hidden')return;busy.current=true;try{const r=await db.rpc('get_tracker_receipts_2027');if(r.error||!Array.isArray(r.data))throw new Error('Statistieken niet beschikbaar');if(active){setRows(r.data);setLast(new Date());setError('')}}catch{if(active)setError('Statistieken konden niet worden vernieuwd.')}finally{busy.current=false}}refresh();const id=setInterval(refresh,300000);const visible=()=>{if(document.visibilityState==='visible')refresh()};document.addEventListener('visibilitychange',visible);return()=>{active=false;clearInterval(id);document.removeEventListener('visibilitychange',visible)}},[db]);
+ useEffect(()=>{const change=()=>{if(!document.fullscreenElement)setMonitor(false)};const esc=e=>{if(e.key==='Escape')setMonitor(false)};document.addEventListener('fullscreenchange',change);document.addEventListener('keydown',esc);return()=>{document.removeEventListener('fullscreenchange',change);document.removeEventListener('keydown',esc);if(document.fullscreenElement===section.current)document.exitFullscreen().catch(()=>{})}},[]);
+ const today=new Date(losToday()),year=today.getUTCFullYear(),available=year<2027?0:year>2027?12:today.getUTCMonth()+1;
+ const all=useMemo(()=>[...new Map((rows||[]).filter(r=>typeof r.received_date==='string'&&r.received_date.startsWith('2027-')).map(r=>[r.id,r])).values()],[rows]);
+ const monthOf=r=>Number(r.received_date.slice(5,7))-1;
+ const monthly=Array.from({length:12},(_,i)=>statsSummary(all.filter(r=>monthOf(r)===i)));
+ const chosen=month===null?all:all.filter(r=>monthOf(r)===month),summary=statsSummary(chosen);
+ const label=month===null?'2027 tot nu':statsMonthNames[month]+' 2027';
+ const rangeLabel=month!==null?label:year<2027?'Vanaf 1 januari 2027':year>2027?'1 januari t/m 31 december 2027':'1 januari t/m '+today.getUTCDate()+' '+statsMonthNames[today.getUTCMonth()]+' 2027';
+ const toggle=async()=>{if(monitor){setMonitor(false);if(document.fullscreenElement===section.current)await document.exitFullscreen().catch(()=>{});}else{setMonitor(true);setMonth(null);try{await section.current?.requestFullscreen()}catch{}}};
+ const ranks=key=>{const groups=statsGroups(chosen,key,identifyCarrier);return groups.length?<div className="stats-list">{groups.map(g=><div className="stats-rank" key={g.name}><span title={g.name}>{g.name}</span><div className="stats-track"><i style={{width:100*g.count/groups[0].count+'%',background:key==='carrier'?'#b4befe':'#cba6f7'}}/></div><b>{losNumber.format(g.count)}{key==='carrier'&&<small>{losNumber.format(g.boxes)} dozen{g.unknown?' · '+g.unknown+' onbekend':''}</small>}</b></div>)}</div>:<p className="stats-muted">Nog geen ontvangen containers.</p>};
+ return <section ref={section} className={'tracker-stats'+(monitor?' stats-monitor':'')} aria-labelledby="stats-title"><style>{`
+ .tracker-stats{color:var(--mocha-text);min-width:0;padding:0 0 20px; font-variant-numeric:tabular-nums}
+ .tracker-stats.stats-monitor{position:fixed;inset:0;z-index:5000;background:#1e1e2e;overflow:auto;padding:24px 36px}
+ body:has(.tracker-stats.stats-monitor) .tracker-boat-overlay{display:none!important}
+ .tracker-stats h1{font-size:29px;letter-spacing:-.04em;margin:0;font-weight:650}.tracker-stats h2{margin:0;font-size:16px;font-weight:650}
+ .tracker-stats .stats-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+ .tracker-stats .stats-muted{font-size:12px;color:#a6adc8;margin:5px 0 0}.tracker-stats .stats-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ :root body .tracker-stats .stats-actions button{background:transparent;color:#b4befe;display:inline-flex;align-items:center;gap:6px;border:0;padding:8px 10px;margin:0}
+ :root body .tracker-stats .stats-actions button:hover{background:#313244}.tracker-stats .stats-actions label{display:flex;flex-direction:row;align-items:center;gap:7px;color:#a6adc8;font-size:12px}
+ .tracker-stats .stats-hero{display:grid;grid-template-columns:1fr 1fr .8fr;gap:14px;margin-bottom:16px}
+ .tracker-stats .stats-panel,.tracker-stats .stats-metric{background:#181825;border:0;border-radius:12px;padding:18px 20px;min-width:0}
+ .tracker-stats .stats-metric{padding:20px 24px}.tracker-stats .stats-metric>span{display:flex;align-items:center;gap:8px;font-size:13px;color:#a6adc8}.tracker-stats .stats-metric svg{color:#b4befe}
+ .tracker-stats .stats-metric strong{display:block;font-size:clamp(34px,4.2vw,64px);letter-spacing:-.045em;line-height:1.13;margin:10px 0 3px}
+ .tracker-stats .stats-metric:first-child strong{color:#b4befe}.tracker-stats .stats-metric:nth-child(2) strong{color:#a6e3a1}.tracker-stats .stats-metric small{display:block;font-size:12px;color:#a6adc8}.tracker-stats .stats-metric .stats-warning{color:#f9e2af;margin-top:5px}
+ .tracker-stats .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}.tracker-stats .stats-chart{height:208px;margin-top:8px}.tracker-stats .stats-chart svg{width:100%;height:100%;overflow:visible}
+ .tracker-stats .stats-axis{fill:#a6adc8;font-size:11px}.tracker-stats .stats-num{fill:#cdd6f4;font-size:11px;font-weight:600}.tracker-stats .stats-future{fill:#6c7086;font-size:10px}.tracker-stats g[role=button]:hover rect{filter:brightness(1.15)}
+ .tracker-stats .stats-list{display:grid;gap:12px;margin-top:16px}.tracker-stats .stats-rank{display:grid;grid-template-columns:minmax(90px,1.3fr) minmax(70px,1.2fr) 100px;align-items:center;gap:12px;font-size:13px}.tracker-stats .stats-rank>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tracker-stats .stats-rank>b{text-align:right;font-size:13px}.tracker-stats .stats-rank small{display:block;color:#a6adc8;font-size:10px;font-weight:400}.tracker-stats .stats-track{background:#313244;height:8px;border-radius:5px;overflow:hidden}.tracker-stats .stats-track i{height:100%;display:block;border-radius:5px}
+ .tracker-stats .stats-foot{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:11px;color:#a6adc8;flex-wrap:wrap}
+ .tracker-stats.stats-monitor .stats-metric strong{font-size:clamp(45px,5.2vw,86px)}.tracker-stats.stats-monitor .stats-chart{height:clamp(190px,29vh,300px)}
+ @media(max-width:1000px){.tracker-stats .stats-grid{grid-template-columns:1fr}.tracker-stats .stats-hero{grid-template-columns:1fr 1fr}.tracker-stats .stats-metric:last-child{grid-column:span 2}}
+ `}</style>
+ <div className="stats-head"><div><p className="stats-muted">Werkruimte / Statistieken</p><h1 id="stats-title">Statistieken 2027</h1><p className="stats-muted">Werkelijk geloste containers vanaf 1 januari 2027</p></div><div className="stats-actions"><label>Periode <select value={month===null?'all':month} onChange={e=>setMonth(e.target.value==='all'?null:Number(e.target.value))}><option value="all">2027 tot nu</option>{statsMonthNames.slice(0,available).map((name,i)=><option value={i} key={i}>{name}</option>)}</select></label><button type="button" onClick={toggle}><ExternalLink size={16}/>{monitor?'Normale weergave':'Schermmodus'}</button></div></div>
+ {error&&<p role="alert" style={{color:'#f9e2af'}}>{error}{rows?' Laatst ontvangen gegevens worden getoond.':''}</p>}
+ {rows===null?<p role="status">{error?'Geen statistieken beschikbaar.':'Statistieken laden…'}</p>:<>
+ <div className="stats-hero"><div className="stats-metric"><span><Box size={18}/> Containers ontvangen</span><strong>{losNumber.format(summary.count)}</strong><small>{rangeLabel}</small></div><div className="stats-metric"><span><Box size={18}/> Totaal ontvangen dozen</span><strong>{losNumber.format(summary.boxes)}</strong><small>Som van ingevulde aantallen</small><small className={summary.unknown?'stats-warning':undefined}>{summary.unknown?'Bij '+summary.unknown+' container'+(summary.unknown===1?'':'s')+' ontbreekt het aantal dozen.':summary.count?'Alle aantallen bekend':'Nog geen ontvangen containers'}</small></div><div className="stats-metric"><span><Info size={18}/> Dozen per container</span><strong>{summary.known?losNumber.format(Math.round(summary.boxes/summary.known)):'—'}</strong><small>Gemiddelde van bekende aantallen</small></div></div>
+ <div className="stats-grid"><div className="stats-panel"><h2>Containers per maand</h2><p className="stats-muted">Werkelijk gelost · kalenderjaar 2027</p><div className="stats-chart"><StatsChart monthly={monthly} kind="count" available={available} selected={month} onMonth={i=>setMonth(month===i?null:i)}/></div><p className="stats-muted">Klik op een maand om te filteren.</p></div><div className="stats-panel"><h2>Dozen per maand</h2><p className="stats-muted">Bekende aantallen · kalenderjaar 2027</p><div className="stats-chart"><StatsChart monthly={monthly} kind="boxes" available={available} selected={month} onMonth={i=>setMonth(month===i?null:i)}/></div><p className="stats-muted">Onbekende aantallen tellen niet mee bij het dozentotaal.</p></div></div>
+ <div className="stats-grid"><div className="stats-panel"><h2>Verdeling per rederij</h2><p className="stats-muted">Containers en bekende dozen · {label}</p>{ranks('carrier')}</div><div className="stats-panel"><h2>Verdeling per leverancier</h2><p className="stats-muted">Containers met deze leverancier · {label}</p>{ranks('suppliers')}<p className="stats-muted">Een container kan meerdere leveranciers bevatten. Dozen per leverancier zijn niet bekend.</p></div></div>
+ <div className="stats-foot"><span>Bijgewerkt: {last?last.toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam'}):'—'} · automatisch elke 5 minuten</span><span>Ontvangst = werkelijk gelost bij ZNP, niet de ETA of geplande losdatum.</span></div>
+ </>}
+ </section>;
+}
+
 function TrackerApp({session,rep,dashboardPreviewEnabled,commodityPricesEnabled}){
 const [unloadingTarget,setUnloadingTarget]=useState(()=>readUnloadingLink(window.location.hash));
 const [loadedOnce,setLoadedOnce]=useState(false);
@@ -394,6 +493,7 @@ const scrolledUnloadingTarget=useRef(null);
 const signOut=()=>{try{writeAisCache(window.localStorage,aisCacheKey(session.user.id),{});}catch{}return db.auth.signOut();};const desktop=useDesktopLayout();const[sealines,setSealines]=useState([]),[sealinesLoaded,setSealinesLoaded]=useState(false),[newCarrier,setNewCarrier]=useState(''),[etaRetryBusy,setEtaRetryBusy]=useState(false),[etaRetryNotice,setEtaRetryNotice]=useState(null),[etaChecks,setEtaChecks]=useState({}),[creatingContainer,setCreatingContainer]=useState(false),[containerNotice,setContainerNotice]=useState(''),[data,setData]=useState([]),[selected,setSelected]=useState(unloadingTarget),[view,setView]=useState(()=>unloadingTarget?'detail':rep?'search':location.hash==='#wereldkaart'?'world-map':location.hash==='#loas'?'loas':'dashboard'),[sidebarCollapsed,setSidebarCollapsed]=useState(true),[error,setError]=useState(''),[loading,setLoading]=useState(false),[deletingSupplier,setDeletingSupplier]=useState(null),[editingArticle,setEditingArticle]=useState(null),[articleEdit,setArticleEdit]=useState(null),[savingArticle,setSavingArticle]=useState(false),[deletingArticle,setDeletingArticle]=useState(null),[archivingId,setArchivingId]=useState(null),[dashboardQuery,setDashboardQuery]=useState(''),[draft,setDraft]=useState(emptyContainerDraft),[supplier,setSupplier]=useState(''),[supplierQuery,setSupplierQuery]=useState(''),[supplierOptions,setSupplierOptions]=useState([]),[line,setLine]=useState({container_supplier_id:'',article_number:'',order_number:'',description:'',quantity:''}),[addingForSupplier,setAddingForSupplier]=useState(null),[addingArticle,setAddingArticle]=useState(false);
 const [articleResetVersion,setArticleResetVersion]=useState(0);
 const [confirmedEta,setConfirmedEta]=useState({});
+const [etaBaselines,setEtaBaselines]=useState({});
 const [repQuery,setRepQuery]=useState(''),[origin,setOrigin]=useState(unloadingTarget&&rep?'search':'containers');
 const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 // The existing server-managed preview permission is assigned to Mike only.
@@ -401,6 +501,8 @@ const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
 const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
 const canLosCalendar=desktop&&!rep&&dashboardPreviewEnabled===true;
+const canStats=desktop&&!rep&&dashboardPreviewEnabled===true;
+useEffect(()=>{if(view===STATS_2027&&!canStats)setView(rep?'search':'dashboard')},[view,canStats,rep]);
 const [losCalendarWeek,setLosCalendarWeek]=useState(null);
 useEffect(()=>{if(view===LOS_CALENDAR&&!canLosCalendar)setView(rep?'search':'dashboard')},[view,canLosCalendar,rep]);
 const canQuietDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
@@ -485,6 +587,7 @@ useEffect(()=>{
 function changeView(next){
  if(next==='testv2'&&!canTestV2)return;
  if(next===LOS_CALENDAR&&!canLosCalendar)return;
+ if(next===STATS_2027&&!canStats)return;
  if(next===QUIET_DASHBOARD&&!canQuietDashboard)return;
  if(next===ARTICLE_HOVER_DASHBOARD&&!canArticleHoverDashboard)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
@@ -551,11 +654,12 @@ async function load({quiet=false,isCurrent=()=>true}={}){
    }
   }
   if(!relevant())return;
-  const [verified,shipChecks]=await Promise.all([db.rpc('get_confirmed_eta_checks'),db.rpc('get_one_schedule_eta_checks')]);
+  const [verified,shipChecks,baselines]=await Promise.all([db.rpc('get_confirmed_eta_checks'),db.rpc('get_one_schedule_eta_checks'),db.rpc('get_tracker_eta_baselines')]);
   if(!relevant())return;
   const shipEntries=!shipChecks.error&&Array.isArray(shipChecks.data)?shipChecks.data.map(r=>[r.container_id,{...r,kind:'one_schedule'}]):[];
   const confirmedEntries=!verified.error&&Array.isArray(verified.data)?verified.data.map(r=>[r.container_id,r]):[];
   setConfirmedEta(Object.fromEntries([...shipEntries,...confirmedEntries]));
+  if(!baselines.error&&Array.isArray(baselines.data))setEtaBaselines(Object.fromEntries(baselines.data.map(b=>[b.container_id,b])));
   setData(result);setLoadedOnce(true);if(!quiet)setError('');
  }catch(e){if(!quiet&&relevant())setError(e.message||'Containers zijn niet beschikbaar.')}
  finally{if(!quiet&&--foregroundLoads.current===0)setLoading(false)}
@@ -827,7 +931,7 @@ function DashboardTrackingActions({container,representative=false,brand}){
   </div>;
 }
 function StatusIndicator({label,shortLabel,checked}){return <span title={label+': '+(checked?'Ja':'Nee')} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:checked?'var(--tracker-success,#176b4d)':'var(--tracker-inline-65758a,#65758a)',whiteSpace:'nowrap'}}><span className="tracker-status-symbol" aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:16,height:16,borderRadius:4,background:checked?'var(--tracker-success-bg,#e2f5eb)':'var(--tracker-raised-alt,#f6f8fb)',fontWeight:800,fontSize:12}}>{checked?'✓':'–'}</span><span className="tracker-status-label">{label}</span>{shortLabel&&<span className="tracker-status-short" aria-hidden="true">{shortLabel}</span>}</span>}
-function EtaSuccessDot({container}){
+function EtaSuccessDot({container,hideTitle=false}){
  const check=confirmedEta[container.id];
  const time=formatTrackerTime(check?.attempted_at);
  if(!check||!time||!container.eta||container.eta!==check.eta||container.archived)return null;
@@ -835,8 +939,8 @@ function EtaSuccessDot({container}){
  const label=viaSchedule?'ETA opgehaald via ONE-vaarschema op '+time+' · niet bevestigd op containerniveau':container.tracking_snapshot?.status==='DELIVERED'
   ?'Aankomst bevestigd via '+(container.tracking_snapshot?.source||'Safecube')+' op '+time+' · laatst getoonde ETA'
   :'ETA succesvol opgehaald op '+time;
- return <><span className="tracker-eta-success-dot" role="img" aria-label={label} title={label}/>
-  {viaSchedule&&<small className="tracker-eta-one-source" title={label}>ONE-vaarschema</small>}</>;
+ return <><span className="tracker-eta-success-dot" role="img" aria-label={label} title={hideTitle?undefined:label}/>
+  {viaSchedule&&<small className="tracker-eta-one-source" title={hideTitle?undefined:label}>ONE-vaarschema</small>}</>;
 }
 function identifyCarrier(c){return carrierBrand(c,carrierOptions(sealines),SCAC);}
 function dashboardCard(c){
@@ -882,7 +986,7 @@ function dashboardCard(c){
    <DashboardTrackingActions container={c} representative={repDashboard} brand={brand}/>
   </div>
   <div className="tracker-card-dates">
-   <div><small>{quietDashboard?'ETA haven':'Verwachte aankomst'}</small><strong>{c.eta?formatDate(c.eta):missingDate} <EtaSuccessDot container={c}/></strong></div>
+   <div><small>{quietDashboard?'ETA haven':'Verwachte aankomst'}</small>{desktop?<EtaBaselineHover container={c} baseline={etaBaselines[c.id]} check={confirmedEta[c.id]}>{c.eta?formatDate(c.eta):missingDate} <EtaSuccessDot container={c} hideTitle/></EtaBaselineHover>:<strong>{c.eta?formatDate(c.eta):missingDate} <EtaSuccessDot container={c}/></strong>}</div>
    <div><small>Losdatum</small><strong>{c.unloading_date?formatDate(c.unloading_date):missingDate}</strong></div>
   </div>
 
@@ -948,6 +1052,7 @@ const navigation=rep?[
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
  ...(commodityPricesEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier'],['freight-prices',Box,'Containerprijzen']]:[]),
  ...(canLosCalendar?[[LOS_CALENDAR,Calendar,'Loskalender · Test']]:[]),
+ ...(canStats?[[STATS_2027,ClipboardList,'Statistieken 2027']]:[]),
  ...(canQuietDashboard?[[QUIET_DASHBOARD,LayoutDashboard,'Dashboard test · Rustige kaarten']]:[]),
   ...(canArticleHoverDashboard?[[ARTICLE_HOVER_DASHBOARD,LayoutDashboard,'Dashboard test · Artikeltips']]:[]),
  ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
@@ -1033,6 +1138,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {commodityPricesEnabled&&!rep&&view==='paper-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><PaperPrices/></React.Suspense>}
     {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><FreightTrend db={db}/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<BoatLoadingText>B/L-proef laden…</BoatLoadingText>}><BlPreviewPage/></React.Suspense>}
+    {canStats&&view===STATS_2027&&<Stats2027 db={db} identifyCarrier={identifyCarrier}/>}
     {canLosCalendar&&view===LOS_CALENDAR&&<LosCalendar containers={data} week={losCalendarWeek} setWeek={setLosCalendarWeek} identifyCarrier={identifyCarrier} onDetails={openDetails} loading={loading||(!loadedOnce&&!error)} hasLoadError={Boolean(error)}/>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<BoatLoadingText>Wereldkaart laden…</BoatLoadingText>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} focusRequest={mapFocus}/></React.Suspense>}
