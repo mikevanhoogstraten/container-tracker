@@ -282,16 +282,18 @@ const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
 const canQuietDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
 const quietDashboard=canQuietDashboard&&view===QUIET_DASHBOARD;
- const canArticleHoverDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
- const articleHoverDashboard=canArticleHoverDashboard&&view===ARTICLE_HOVER_DASHBOARD;
+ const canUseArticleHover=desktop&&!rep;
+ const canArticleHoverDashboard=canUseArticleHover&&dashboardPreviewEnabled===true;
+ const articleHoverTest=canArticleHoverDashboard&&view===ARTICLE_HOVER_DASHBOARD;
+ const articleHoverDashboard=articleHoverTest||(canUseArticleHover&&view==='dashboard');
  const [articleHoverQuery,setArticleHoverQuery]=useState('');
  const [articleHoverCatalog,setArticleHoverCatalog]=useState({key:'',items:new Map()});
  const articleHoverCatalogKey=useMemo(()=>{
-  if(!canArticleHoverDashboard)return '';
+  if(!canUseArticleHover)return '';
   return JSON.stringify([...new Set(data.filter(c=>!c.archived).flatMap(c=>(c.container_suppliers||[]).flatMap(s=>(s.article_lines||[]).map(i=>String(i.article_number??'').trim().toUpperCase()).filter(Boolean))))].sort());
- },[canArticleHoverDashboard,data]);
+ },[canUseArticleHover,data]);
  useEffect(()=>{
-  if(!canArticleHoverDashboard||!articleHoverCatalogKey)return;
+  if(!canUseArticleHover||!articleHoverCatalogKey)return;
   let cancelled=false;
   async function preload(){
    const codes=JSON.parse(articleHoverCatalogKey),items=new Map();
@@ -308,7 +310,7 @@ const quietDashboard=canQuietDashboard&&view===QUIET_DASHBOARD;
   }
   void preload();
   return()=>{cancelled=true};
- },[canArticleHoverDashboard,articleHoverCatalogKey]);
+ },[canUseArticleHover,articleHoverCatalogKey]);
  function getHoverArticleData(line){
   const found=articleHoverCatalog.items.get(String(line.article_number??'').trim().toUpperCase());
   return {
@@ -329,8 +331,8 @@ const isRepDashboardPreview=dashboardPreviewEnabled&&previewRoute===REP_DASHBOAR
 const isRepPreview=isRepSearchPreview||isRepDashboardPreview;
 const repDashboard=rep||isRepDashboardPreview;
 const [repDashboardQuery,setRepDashboardQuery]=useState('');
-const visibleDashboardQuery=articleHoverDashboard?articleHoverQuery:quietDashboard?quietDashboardQuery:testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
-const setVisibleDashboardQuery=articleHoverDashboard?setArticleHoverQuery:quietDashboard?setQuietDashboardQuery:testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
+const visibleDashboardQuery=articleHoverTest?articleHoverQuery:quietDashboard?quietDashboardQuery:testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
+const setVisibleDashboardQuery=articleHoverTest?setArticleHoverQuery:quietDashboard?setQuietDashboardQuery:testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
 const creationLocked=useRef(false);
 const loadEpoch=useRef(0),foregroundLoads=useRef(0);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
@@ -922,7 +924,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {(testV2||quietDashboard||articleHoverDashboard||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
      <section className="tracker-flat-dashboard" data-quiet-dashboard={quietDashboard||undefined} aria-labelledby="tracker-dashboard-title">
       {desktop&&!quietDashboard&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
-      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1>{(quietDashboard||articleHoverDashboard)&&<span className="quiet-dashboard-badge">{articleHoverDashboard?'Testpagina · Artikeltips':'Testpagina'}</span>}</div>
+      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1>{(quietDashboard||articleHoverTest)&&<span className="quiet-dashboard-badge">{articleHoverTest?'Testpagina · Artikeltips':'Testpagina'}</span>}</div>
       <div className="tracker-search">
        <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?(repDashboard?'Zoek op container, schip of artikel':'Zoek op container, B/L, boeking, schip, artikel of order'):'Zoek in containers'} value={visibleDashboardQuery} onChange={e=>{setVisibleDashboardQuery(e.target.value)}}/></div>
        {visibleDashboardQuery&&<button type="button" className="secondary" onClick={()=>{setVisibleDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
