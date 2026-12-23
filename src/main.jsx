@@ -1099,7 +1099,11 @@ const mobileNav=(rep?['dashboard','search','world-map']:['dashboard','containers
 const splitSidebar=commodityPricesEnabled&&!rep;
 const primarySidebarIds=['dashboard','world-map',...(canLosCalendar?[LOS_CALENDAR]:[]),'containers','archived','detail'];
 const primarySidebar=splitSidebar?primarySidebarIds.map(id=>navigation.find(([key])=>key===id)):navigation;
-const secondarySidebar=splitSidebar?navigation.filter(([id])=>!primarySidebarIds.includes(id)).reverse():[];
+// Keep preview routes registered; hide their sidebar entries only for Mike on desktop.
+const hideMikeDesktopPreviews=desktop&&!rep&&dashboardPreviewEnabled===true;
+const hiddenMikeDesktopSidebarIds=new Set([REP_DASHBOARD_PREVIEW,REP_START_PREVIEW,BL_PREVIEW,ARTICLE_HOVER_DASHBOARD,QUIET_DASHBOARD]);
+const secondarySidebar=splitSidebar?navigation.filter(([id])=>!primarySidebarIds.includes(id)&&(!hideMikeDesktopPreviews||!hiddenMikeDesktopSidebarIds.has(id))).reverse():[];
+const visiblePrimarySidebar=hideMikeDesktopPreviews?primarySidebar.filter(([id])=>!hiddenMikeDesktopSidebarIds.has(id)):primarySidebar;
 const renderSidebarLink=([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={[REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(k)?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepSearchPreview:k===REP_DASHBOARD_PREVIEW?isRepDashboardPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>;
 
 return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='containers'&&creatingContainer)}><main className="tracker-app-shell" data-testv2={testV2||undefined} data-rep-mobile-start={repMobileStart||undefined}>
@@ -1122,7 +1126,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     <div className="tracker-sidebar-brand">Container Tracker<small>Inkoop · Logistiek</small></div>
     <button type="button" className="tracker-sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} title={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-label={sidebarCollapsed?'Zijbalk uitklappen':'Zijbalk inklappen'} aria-expanded={!sidebarCollapsed}>{sidebarCollapsed?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button>
    </div>
-   <nav aria-label="Hoofdnavigatie" style={splitSidebar?{borderBottom:'1px solid var(--mocha-surface1,#45475a)',paddingBottom:12}:undefined}>{primarySidebar.map(renderSidebarLink)}</nav>
+   <nav aria-label="Hoofdnavigatie" style={splitSidebar&&!hideMikeDesktopPreviews?{borderBottom:'1px solid var(--mocha-surface1,#45475a)',paddingBottom:12}:undefined}>{visiblePrimarySidebar.map(renderSidebarLink)}</nav>
    {splitSidebar&&<nav aria-label="Overige pagina’s" style={{marginTop:'auto'}}>{secondarySidebar.map(renderSidebarLink)}</nav>}
    </div>
    <nav className="tracker-sidebar-session" aria-label="Sessie">
