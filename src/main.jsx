@@ -40,6 +40,47 @@ const FreightTrend=React.lazy(()=>import('./FreightTrend.jsx'));
 const BL_PREVIEW='bl-preview';
 const QUIET_DASHBOARD='quiet-dashboard';
 
+const LOS_CALENDAR='los-calendar';
+const losNumber=new Intl.NumberFormat('nl-NL');
+const losDateFormat=new Intl.DateTimeFormat('nl-NL',{timeZone:'UTC',day:'numeric',month:'short'});
+const losWeekdays=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];
+function losToday(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const get=type=>parts.find(p=>p.type===type)?.value;
+ return Date.UTC(Number(get('year')),Number(get('month'))-1,Number(get('day')));
+}
+function losMonday(day){
+ const d=new Date(day);
+ return day-((d.getUTCDay()+6)%7)*86400000;
+}
+function losDateKey(day){return new Date(day).toISOString().slice(0,10)}
+function losPlannedDate(c){
+ const value=String(c.unloading_date??'');
+ if(!c.unloading_planned||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+ const day=Date.parse(value+'T00:00:00Z');
+ return Number.isFinite(day)&&losDateKey(day)===value?value:null;
+}
+function losCartons(c){
+ const v=c.total_cartons;
+ if(v==null||String(v).trim()==='')return null;
+ const n=Number(v);
+ return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+function losTotals(rows){
+ return rows.reduce((a,c)=>{const n=losCartons(c);if(n===null)a.unknown++;else a.cartons+=n;return a},{cartons:0,unknown:0});
+}
+function losWeekData(containers,monday){
+ const active=containers.filter(c=>!c.archived);
+ const sort=(a,b)=>String(a.container_number??'').localeCompare(String(b.container_number??''),'nl');
+ const days=Array.from({length:7},(_,i)=>{
+  const day=monday+i*86400000,key=losDateKey(day);
+  const rows=active.filter(c=>losPlannedDate(c)===key).sort(sort);
+  return {day,key,rows,...losTotals(rows)};
+ });
+ const planned=days.flatMap(d=>d.rows);
+ return {days,planned,...losTotals(planned),unplanned:active.filter(c=>!losPlannedDate(c)).sort(sort)};
+}
+
 const ARTICLE_HOVER_DASHBOARD='article-hover-dashboard';
 const ARTICLE_TIP_ID='tracker-article-hover-tip';
 const articleTipNumber=new Intl.NumberFormat('nl-NL');
@@ -267,6 +308,85 @@ function App(){
  return <TrackerApp key={session.user.id+':'+access.role} session={session} rep={access.role==='vertegenwoordiger'} dashboardPreviewEnabled={access.dashboardPreviewEnabled===true} commodityPricesEnabled={access.commodityPricesEnabled===true}/>;
 }
 
+
+function LosCalendar({containers,week,setWeek,identifyCarrier,onDetails,loading,hasLoadError}){
+ const today=losToday(),monday=week??losMonday(today);
+ const {days,planned,cartons,unknown,unplanned}=useMemo(()=>losWeekData(containers,monday),[containers,monday]);
+ const [showUnplanned,setShowUnplanned]=useState(false);
+ const containerLabel=n=>n===1?'container':'containers';
+ const card=c=>{
+  const brand=identifyCarrier(c),n=losCartons(c);
+  return <div key={c.id} className="los-cal-card">
+   <div className="los-cal-identity"><CarrierCardMark identity={brand}/><div><small title={brand?.name}>{brand?.name||'Rederij onbekend'}</small></div></div><strong className="los-cal-number">{c.container_number}</strong>
+   <div className={'los-cal-cartons'+(n===null?' los-cal-unknown':'')}><Box size={14} aria-hidden="true"/>{n===null?'Dozen onbekend':losNumber.format(n)+' dozen'}</div>
+   <button type="button" className="los-cal-details" onClick={()=>onDetails(c.id)} aria-label={'Details '+c.container_number}>Details <ArrowUpRight size={14} aria-hidden="true"/></button>
+  </div>;
+ };
+ return <section className="los-calendar" aria-labelledby="los-calendar-title">
+  <style>{`
+   .los-calendar{min-width:0;color:var(--mocha-text);padding-bottom:24px}
+   .los-calendar .los-cal-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 20px}
+   .los-calendar .los-cal-heading h1{margin:0;font-size:26px}
+   .los-calendar .los-cal-heading p{margin:0 0 5px;color:var(--mocha-subtext0);font-size:12px}
+   .los-calendar .los-cal-week-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+   .los-calendar .los-cal-week-controls strong{min-width:150px;text-align:center;font-size:14px}
+   :root body .tracker-content .los-calendar button{color:var(--mocha-lavender);background:var(--mocha-surface0);border:0;border-radius:8px;box-shadow:none;padding:9px 11px;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:600;line-height:1.2}
+   :root body .tracker-content .los-calendar button:hover{background:var(--mocha-surface1);color:var(--mocha-text)}
+   .los-calendar .los-cal-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+   .los-calendar .los-cal-stat{background:var(--mocha-mantle);padding:16px 18px;border-radius:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+   .los-calendar .los-cal-stat strong{font-size:26px;line-height:1.1;color:var(--mocha-text)}
+   .los-calendar .los-cal-stat span{font-size:12px;color:var(--mocha-subtext0)}
+   .los-calendar .los-cal-stat small{font-size:11px;color:var(--mocha-subtext0)}
+   .los-calendar .los-cal-unknown{color:var(--mocha-yellow)!important}
+   .los-calendar .los-cal-board-scroll{overflow-x:auto;padding-bottom:8px}
+   .los-calendar .los-cal-board{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:9px;min-width:1110px;align-items:stretch}
+   .los-calendar .los-cal-day{background:var(--mocha-mantle);border-radius:10px;padding:10px;min-width:0;min-height:320px}
+   .los-calendar .los-cal-day[data-weekend]{background:var(--mocha-crust)}
+   .los-calendar .los-cal-day-head{padding:3px 1px 14px;min-height:91px}
+   .los-calendar .los-cal-day-head h2{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--mocha-text)}
+   .los-calendar .los-cal-day-head h3{margin:0 0 9px;font-size:17px;font-weight:700;color:var(--mocha-lavender)}
+   .los-calendar .los-cal-day[data-today] .los-cal-day-head h3{color:var(--mocha-green)}
+   .los-calendar .los-cal-day-head p{margin:3px 0;font-size:11px;color:var(--mocha-subtext0)}
+   .los-calendar .los-cal-stack{display:flex;flex-direction:column;gap:8px}
+   .los-calendar .los-cal-card{padding:10px;border-radius:8px;background:var(--mocha-surface0);min-width:0;display:flex;flex-direction:column;gap:9px}
+   .los-calendar .los-cal-identity{display:flex;align-items:center;gap:7px;min-width:0}
+   .los-calendar .los-cal-identity .tracker-card-carrier-mark{width:26px;height:26px;flex:0 0 26px;padding:2px;border-radius:5px}
+   .los-calendar .los-cal-identity .tracker-card-carrier-mark img{max-width:100%;max-height:100%;object-fit:contain}
+   .los-calendar .los-cal-identity div{min-width:0;flex:1}
+   .los-calendar .los-cal-identity strong,.los-calendar .los-cal-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   .los-calendar .los-cal-number{font-size:13px;font-weight:700;line-height:1.3;letter-spacing:0;overflow-wrap:anywhere}
+   .los-calendar .los-cal-identity small{font-size:10px;color:var(--mocha-subtext0);margin-top:3px}
+   .los-calendar .los-cal-cartons{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mocha-green)}
+   :root body .tracker-content .los-calendar button.los-cal-details{background:transparent;padding:4px 0;font-size:11px;justify-content:flex-start}
+   :root body .tracker-content .los-calendar button.los-cal-details:hover{color:var(--mocha-mauve)}
+   .los-calendar .los-cal-empty{color:var(--mocha-subtext0);font-size:11px;margin:6px 0}
+   .los-calendar .los-cal-notice{margin:12px 0;color:var(--mocha-subtext0);font-size:12px}
+   .los-calendar .los-cal-unplanned{margin-top:15px;background:var(--mocha-mantle);padding:16px;border-radius:10px}
+   .los-calendar .los-cal-unplanned h2{font-size:16px;margin:0 0 12px}
+   .los-calendar .los-cal-unplanned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+  `}</style>
+  <div className="los-cal-heading"><div><p>Werkruimte / Testpagina</p><h1 id="los-calendar-title">Loskalender <span className="quiet-dashboard-badge">Testpagina</span></h1></div>
+   <div className="los-cal-week-controls"><button type="button" onClick={()=>setWeek(monday-7*86400000)} aria-label="Vorige week"><ChevronLeft size={17}/></button><strong aria-live="polite">{losDateFormat.format(monday)} – {losDateFormat.format(monday+6*86400000)} {new Date(monday+6*86400000).getUTCFullYear()}</strong><button type="button" onClick={()=>setWeek(monday+7*86400000)} aria-label="Volgende week"><ChevronRight size={17}/></button><button type="button" onClick={()=>setWeek(null)}>Vandaag</button></div>
+  </div>
+  {loading&&containers.length===0?<p role="status">Planning laden…</p>:<>
+   {hasLoadError&&<p className="los-cal-notice" role="status">De planning kon niet volledig worden vernieuwd. Zichtbare gegevens kunnen verouderd zijn.</p>}
+   <div className="los-cal-summary">
+    <div className="los-cal-stat"><span>Geplande containers deze week</span><strong>{planned.length}</strong><small>Op basis van geplande losdatum</small></div>
+    <div className="los-cal-stat"><span>Bekend aantal dozen deze week</span><strong>{losNumber.format(cartons)}</strong><small className={unknown?'los-cal-unknown':undefined}>{unknown?unknown+' '+containerLabel(unknown)+' met onbekend aantal':'Alle aantallen bekend'}</small></div>
+    <div className="los-cal-stat"><span>Nog te plannen (alle actieve)</span><strong>{unplanned.length}</strong><button type="button" aria-expanded={showUnplanned} onClick={()=>setShowUnplanned(v=>!v)}>{showUnplanned?'Verbergen':'Bekijken'}</button></div>
+   </div>
+   <div className="los-cal-board-scroll"><div className="los-cal-board">
+    {days.map((d,i)=><div key={d.key} className="los-cal-day" data-weekend={i>=5||undefined} data-today={d.day===today||undefined}>
+     <div className="los-cal-day-head"><h2>{losWeekdays[i]}</h2><h3>{losDateFormat.format(d.day)}</h3><p>{d.rows.length} {containerLabel(d.rows.length)}</p><p>{losNumber.format(d.cartons)} dozen{d.unknown>0&&<span className="los-cal-unknown"> + {d.unknown} onbekend</span>}</p></div>
+     <div className="los-cal-stack">{d.rows.length?d.rows.map(card):<p className="los-cal-empty">Geen lossingen</p>}</div>
+    </div>)}
+   </div></div>
+   <p className="los-cal-notice">Geplande losdatum is leidend; ETA alleen is geen losafspraak.</p>
+   {showUnplanned&&<div className="los-cal-unplanned"><h2>Nog te plannen</h2>{unplanned.length?<div className="los-cal-unplanned-grid">{unplanned.map(card)}</div>:<p>Alle actieve containers zijn ingepland.</p>}</div>}
+  </>}
+ </section>;
+}
+
 function TrackerApp({session,rep,dashboardPreviewEnabled,commodityPricesEnabled}){
 const [unloadingTarget,setUnloadingTarget]=useState(()=>readUnloadingLink(window.location.hash));
 const [loadedOnce,setLoadedOnce]=useState(false);
@@ -280,6 +400,9 @@ const previewEnabled=ENABLE_REP_START_PREVIEW&&!rep;
 const blPreviewEnabled=!rep&&desktop&&dashboardPreviewEnabled===true;
 const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
+const canLosCalendar=desktop&&!rep&&dashboardPreviewEnabled===true;
+const [losCalendarWeek,setLosCalendarWeek]=useState(null);
+useEffect(()=>{if(view===LOS_CALENDAR&&!canLosCalendar)setView(rep?'search':'dashboard')},[view,canLosCalendar,rep]);
 const canQuietDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
 const quietDashboard=canQuietDashboard&&view===QUIET_DASHBOARD;
  const canUseArticleHover=desktop&&!rep;
@@ -361,6 +484,7 @@ useEffect(()=>{
 },[rep]);
 function changeView(next){
  if(next==='testv2'&&!canTestV2)return;
+ if(next===LOS_CALENDAR&&!canLosCalendar)return;
  if(next===QUIET_DASHBOARD&&!canQuietDashboard)return;
  if(next===ARTICLE_HOVER_DASHBOARD&&!canArticleHoverDashboard)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
@@ -823,6 +947,7 @@ const navigation=rep?[
  ['dashboard',LayoutDashboard,'Dashboard'],['world-map',Globe2,'Wereldkaart'],['containers',Box,'Containers'],
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
  ...(commodityPricesEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier'],['freight-prices',Box,'Containerprijzen']]:[]),
+ ...(canLosCalendar?[[LOS_CALENDAR,Calendar,'Loskalender · Test']]:[]),
  ...(canQuietDashboard?[[QUIET_DASHBOARD,LayoutDashboard,'Dashboard test · Rustige kaarten']]:[]),
   ...(canArticleHoverDashboard?[[ARTICLE_HOVER_DASHBOARD,LayoutDashboard,'Dashboard test · Artikeltips']]:[]),
  ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
@@ -867,7 +992,7 @@ const quietMobileSearch=repSearchPage&&!desktop;
 const repMobileStart=rep&&!desktop&&view==='search';
 const mobileNav=(rep?['dashboard','search','world-map']:['dashboard','containers','world-map']).map(key=>rep&&key==='search'?['search',House,'Startpagina']:navigation.find(([id])=>id===key));
 const splitSidebar=commodityPricesEnabled&&!rep;
-const primarySidebarIds=['dashboard','world-map','containers','archived','detail'];
+const primarySidebarIds=['dashboard','world-map',...(canLosCalendar?[LOS_CALENDAR]:[]),'containers','archived','detail'];
 const primarySidebar=splitSidebar?primarySidebarIds.map(id=>navigation.find(([key])=>key===id)):navigation;
 const secondarySidebar=splitSidebar?navigation.filter(([id])=>!primarySidebarIds.includes(id)).reverse():[];
 const renderSidebarLink=([k,Icon,label])=><button type="button" onClick={()=>changeView(k)} key={k} className={[REP_START_PREVIEW,REP_DASHBOARD_PREVIEW].includes(k)?'tracker-rep-preview-link':undefined} title={sidebarCollapsed?label:undefined} aria-current={(k===REP_START_PREVIEW?isRepSearchPreview:k===REP_DASHBOARD_PREVIEW?isRepDashboardPreview:view===k&&!isRepPreview)?'page':undefined} aria-label={label}><Icon size={18} aria-hidden="true"/><span className="tracker-nav-label">{label}</span></button>;
@@ -908,6 +1033,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {commodityPricesEnabled&&!rep&&view==='paper-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><PaperPrices/></React.Suspense>}
     {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><FreightTrend db={db}/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<BoatLoadingText>B/L-proef laden…</BoatLoadingText>}><BlPreviewPage/></React.Suspense>}
+    {canLosCalendar&&view===LOS_CALENDAR&&<LosCalendar containers={data} week={losCalendarWeek} setWeek={setLosCalendarWeek} identifyCarrier={identifyCarrier} onDetails={openDetails} loading={loading||(!loadedOnce&&!error)} hasLoadError={Boolean(error)}/>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<BoatLoadingText>Wereldkaart laden…</BoatLoadingText>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} focusRequest={mapFocus}/></React.Suspense>}
     {isRepPreview&&!quietMobileSearch&&<div className="tracker-rep-preview-bar"><span>Voorbeeld · Vertegenwoordigers</span><button type="button" className="secondary" onClick={()=>changeView('dashboard')}><ChevronLeft size={16} aria-hidden="true"/>Terug naar Inkoop</button></div>}
@@ -945,7 +1071,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
 {deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
 {!rep&&!isRepPreview&&view==='detail'&&(!current?(linkedDetailsStatus||<p>Kies eerst een container op het dashboard.</p>):<>
- <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin===ARTICLE_HOVER_DASHBOARD&&canArticleHoverDashboard?ARTICLE_HOVER_DASHBOARD:origin===QUIET_DASHBOARD&&canQuietDashboard?QUIET_DASHBOARD:origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
+ <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin===LOS_CALENDAR&&canLosCalendar?LOS_CALENDAR:origin===ARTICLE_HOVER_DASHBOARD&&canArticleHoverDashboard?ARTICLE_HOVER_DASHBOARD:origin===QUIET_DASHBOARD&&canQuietDashboard?QUIET_DASHBOARD:origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy||creatingContainer} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>
   <dl className="tracker-detail-facts">
