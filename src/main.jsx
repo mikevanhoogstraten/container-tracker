@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import DesktopBoat,{BoatLoadingText,useBoatLoading} from './DesktopBoat.jsx';
 import {compareDashboardContainers} from './dashboard-order.js';
 import CambayExport from './CambayExport.jsx';
@@ -38,6 +39,64 @@ const PaperPrices=React.lazy(()=>import('./PaperPrices.jsx'));
 const FreightTrend=React.lazy(()=>import('./FreightTrend.jsx'));
 const BL_PREVIEW='bl-preview';
 const QUIET_DASHBOARD='quiet-dashboard';
+
+const ARTICLE_HOVER_DASHBOARD='article-hover-dashboard';
+const ARTICLE_TIP_ID='tracker-article-hover-tip';
+const articleTipNumber=new Intl.NumberFormat('nl-NL');
+function articleTipQuantity(value){
+ if(value==null||String(value).trim()===''||!Number.isFinite(Number(value)))return 'Niet bekend';
+ return articleTipNumber.format(Number(value))+' stuks';
+}
+function ArticleHoverGrid({children}){
+ const grid=useRef(null),tip=useRef(null);
+ useEffect(()=>{
+  const scope=grid.current,popup=tip.current;
+  if(!scope||!popup)return;
+  const sku=popup.querySelector('[data-tip-sku]'),description=popup.querySelector('[data-tip-desc]'),pack=popup.querySelector('[data-tip-pack]'),qty=popup.querySelector('[data-tip-qty]');
+  let active=null,point=null,frame=0,w=0,h=0;
+  const find=node=>node instanceof Element?node.closest('[data-article-tip]'):null;
+  function hide(){if(frame)cancelAnimationFrame(frame);frame=0;active=null;popup.hidden=true}
+  function position(){
+   if(popup.hidden||!point)return;
+   if(!active?.isConnected){hide();return}
+   const x=point.x,y=point.y,left=Math.max(10,Math.min(innerWidth-w-10,x-32)),below=y-h-16<8;
+   const top=below?Math.min(innerHeight-h-8,y+18):y-h-16;
+   popup.style.left=left+'px';popup.style.top=Math.max(8,top)+'px';
+   popup.style.setProperty('--tip-arrow-x',Math.max(14,Math.min(w-14,x-left))+'px');popup.classList.toggle('below',below)
+  }
+  function show(el,x,y){
+   if(!el||!scope.contains(el))return;
+   if(frame)cancelAnimationFrame(frame);frame=0;
+   active=el;point={x,y};sku.textContent=el.textContent;description.textContent=el.dataset.description||'Omschrijving niet bekend';
+   pack.textContent=el.dataset.packaging||'Niet bekend';qty.textContent=el.dataset.quantity||'Niet bekend';
+   popup.hidden=false;w=popup.offsetWidth;h=popup.offsetHeight;position()
+  }
+  function over(e){if(e.pointerType!=='mouse')return;const el=find(e.target);if(el&&el!==active)show(el,e.clientX,e.clientY)}
+  function move(e){if(e.pointerType!=='mouse'||!active)return;point={x:e.clientX,y:e.clientY};if(!frame)frame=requestAnimationFrame(()=>{frame=0;position()})}
+  function out(e){if(active&&find(e.target)===active&&find(e.relatedTarget)!==active)hide()}
+  function focus(e){const el=find(e.target);if(!el)return;const r=el.getBoundingClientRect();show(el,r.left+r.width/2,r.top)}
+  function blur(e){if(find(e.target)===active)hide()}
+  function key(e){if(e.key==='Escape')hide()}
+  const events=[['pointerover',over],['pointermove',move],['pointerout',out],['focusin',focus],['focusout',blur],['pointercancel',hide]];
+  for(const [name,fn] of events)scope.addEventListener(name,fn);
+  window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);window.addEventListener('blur',hide);document.addEventListener('keydown',key);
+  const observer=new MutationObserver(()=>{if(active&&!active.isConnected)hide()});observer.observe(scope,{childList:true,subtree:true});
+  return()=>{hide();observer.disconnect();for(const [name,fn] of events)scope.removeEventListener(name,fn);window.removeEventListener('scroll',hide,true);window.removeEventListener('resize',hide);window.removeEventListener('blur',hide);document.removeEventListener('keydown',key)}
+ },[]);
+ return <><style>{`
+ .tracker-article-hover-grid [data-article-tip]{width:fit-content;max-width:100%;cursor:help;border-radius:4px;padding-inline:3px;margin-inline-start:-3px}
+ .tracker-article-hover-grid [data-article-tip]:is(:hover,:focus-visible){color:#cba6f7;background:#45475a;outline:none}
+ #tracker-article-hover-tip{position:fixed;z-index:10000;pointer-events:none;width:302px;max-width:calc(100vw - 20px);padding:15px 16px 14px;background:#313244;color:#cdd6f4;border-radius:12px;box-shadow:0 12px 30px #11111bb0;box-sizing:border-box;font:14px/1.35 Inter,"Segoe UI",sans-serif;border:1px solid #45475a;transition:none!important;animation:none!important}
+ #tracker-article-hover-tip[hidden]{display:none!important}
+ #tracker-article-hover-tip::after{content:"";position:absolute;left:var(--tip-arrow-x,30px);top:100%;width:11px;height:11px;transform:translate(-50%,-6px) rotate(45deg);background:#313244;border-bottom:1px solid #45475a;border-right:1px solid #45475a}
+ #tracker-article-hover-tip.below::after{top:0;transform:translate(-50%,-6px) rotate(225deg)}
+ #tracker-article-hover-tip [data-tip-sku]{font-size:13px;font-weight:700;color:#cba6f7;letter-spacing:.04em}
+ #tracker-article-hover-tip [data-tip-desc]{font-size:15px;font-weight:600;margin:5px 0 12px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:160px;overflow:hidden}
+ #tracker-article-hover-tip dl{margin:0;display:grid;grid-template-columns:1fr;gap:8px}#tracker-article-hover-tip dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#tracker-article-hover-tip dt{color:#a6adc8;font-size:12px}#tracker-article-hover-tip dd{text-align:right;margin:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}#tracker-article-hover-tip [data-tip-qty]{color:#a6e3a1}
+ `}</style><div className="container-dashboard-grid tracker-article-hover-grid" ref={grid}>{children}</div>
+ {createPortal(<div id={ARTICLE_TIP_ID} role="tooltip" ref={tip} hidden><div data-tip-sku/><div data-tip-desc/><dl><div><dt>Verpakking</dt><dd data-tip-pack/></div><div><dt>Aantal in container</dt><dd data-tip-qty/></div></dl></div>,document.body)}</>
+}
+
 // Temporary Inkoop-only navigation entry; remove by turning this flag off.
 const REP_START_PREVIEW='rep-start-preview';
 const REP_DASHBOARD_PREVIEW='rep-dashboard-preview';
@@ -223,6 +282,10 @@ const canTestV2=!desktop&&!rep&&dashboardPreviewEnabled===true;
 const testV2=canTestV2&&view==='testv2';
 const canQuietDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
 const quietDashboard=canQuietDashboard&&view===QUIET_DASHBOARD;
+ const canArticleHoverDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
+ const articleHoverDashboard=canArticleHoverDashboard&&view===ARTICLE_HOVER_DASHBOARD;
+ const [articleHoverQuery,setArticleHoverQuery]=useState('');
+ useEffect(()=>{if(view===ARTICLE_HOVER_DASHBOARD&&!canArticleHoverDashboard)setView(rep?'search':'dashboard')},[view,canArticleHoverDashboard,rep]);
 const [quietDashboardQuery,setQuietDashboardQuery]=useState('');
 useEffect(()=>{if(view===QUIET_DASHBOARD&&!canQuietDashboard)setView(rep?'search':'dashboard')},[view,canQuietDashboard,rep]);
 const [testQuery,setTestQuery]=useState('');
@@ -233,8 +296,8 @@ const isRepDashboardPreview=dashboardPreviewEnabled&&previewRoute===REP_DASHBOAR
 const isRepPreview=isRepSearchPreview||isRepDashboardPreview;
 const repDashboard=rep||isRepDashboardPreview;
 const [repDashboardQuery,setRepDashboardQuery]=useState('');
-const visibleDashboardQuery=quietDashboard?quietDashboardQuery:testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
-const setVisibleDashboardQuery=quietDashboard?setQuietDashboardQuery:testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
+const visibleDashboardQuery=articleHoverDashboard?articleHoverQuery:quietDashboard?quietDashboardQuery:testV2?testQuery:isRepDashboardPreview?repDashboardQuery:dashboardQuery;
+const setVisibleDashboardQuery=articleHoverDashboard?setArticleHoverQuery:quietDashboard?setQuietDashboardQuery:testV2?setTestQuery:isRepDashboardPreview?setRepDashboardQuery:setDashboardQuery;
 const creationLocked=useRef(false);
 const loadEpoch=useRef(0),foregroundLoads=useRef(0);
 const [deletingContainer,setDeletingContainer]=useState(null),[deleteNotice,setDeleteNotice]=useState('');
@@ -264,6 +327,7 @@ useEffect(()=>{
 function changeView(next){
  if(next==='testv2'&&!canTestV2)return;
  if(next===QUIET_DASHBOARD&&!canQuietDashboard)return;
+ if(next===ARTICLE_HOVER_DASHBOARD&&!canArticleHoverDashboard)return;
  if(rep&&!['search','dashboard','world-map'].includes(next))return;
  if(next===REP_START_PREVIEW&&!previewEnabled)return;
  if(next===REP_DASHBOARD_PREVIEW&&!dashboardPreviewEnabled)return;
@@ -674,7 +738,7 @@ function dashboardCard(c){
   <div className="tracker-card-suppliers">
    {!quietDashboard&&<small>{repDashboard?'Artikelen':'Leveranciers en artikelen'}</small>}
    <div>
-    {groups.length===0?<span className="tracker-supplier-empty">{repDashboard?'Geen artikelen':'Geen leveranciers'}</span>:groups.map((s,index)=><div key={s.id??s.article_lines?.[0]?.id??index} className="tracker-supplier">{!repDashboard&&<strong>{s.supplier_name}</strong>}{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number">{i.article_number||'—'}</div>)}</div>)}
+    {groups.length===0?<span className="tracker-supplier-empty">{repDashboard?'Geen artikelen':'Geen leveranciers'}</span>:groups.map((s,index)=><div key={s.id??s.article_lines?.[0]?.id??index} className="tracker-supplier">{!repDashboard&&<strong>{s.supplier_name}</strong>}{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number" {...(articleHoverDashboard?{tabIndex:0,"data-article-tip":"true","data-description":String(i.description??"").trim(),"data-packaging":String(i.packaging??"").trim(),"data-quantity":articleTipQuantity(i.quantity),"aria-describedby":ARTICLE_TIP_ID}:{})}>{i.article_number||'—'}</div>)}</div>)}
    </div>
   </div>
   {quietDashboard&&cardMeta}
@@ -725,6 +789,7 @@ const navigation=rep?[
  ['archived',Archive,'Archief'],['loas',FileText,'LOA’s'],['detail',ClipboardList,'Details'],
  ...(commodityPricesEnabled&&!rep?[['commodity-prices',ClipboardList,'Grondstofprijzen kunststof'],['paper-prices',ClipboardList,'Grondstofprijzen papier'],['freight-prices',Box,'Containerprijzen']]:[]),
  ...(canQuietDashboard?[[QUIET_DASHBOARD,LayoutDashboard,'Dashboard test · Rustige kaarten']]:[]),
+  ...(canArticleHoverDashboard?[[ARTICLE_HOVER_DASHBOARD,LayoutDashboard,'Dashboard test · Artikeltips']]:[]),
  ...(blPreviewEnabled?[[BL_PREVIEW,FileText,'Aanmaken vanuit B/L']]:[]),
  ...(previewEnabled?[[REP_START_PREVIEW,Search,'Startpagina vertegenwoordigers']]:[]),
  ...(dashboardPreviewEnabled?[[REP_DASHBOARD_PREVIEW,LayoutDashboard,'Dashboard vertegenwoordigers']]:[])
@@ -821,17 +886,17 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
       ? <><div><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p></div><div><h4>Losinstructies</h4><InlineUnloadingNote line={i} save={saveNote}/></div></>
       : <><h3>{i.article_number}</h3><p>{i.description} · {Number(i.quantity).toLocaleString('nl-NL')} stuks</p><UnloadingNote line={i} save={saveNote}/></>}</article>)}
     </section>)}
-    {(testV2||quietDashboard||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
+    {(testV2||quietDashboard||articleHoverDashboard||view==='dashboard'||isRepDashboardPreview&&view===REP_DASHBOARD_PREVIEW)&&<>
      <section className="tracker-flat-dashboard" data-quiet-dashboard={quietDashboard||undefined} aria-labelledby="tracker-dashboard-title">
       {desktop&&!quietDashboard&&<p className="tracker-eyebrow tracker-dashboard-path">Werkruimte / Dashboard</p>}
-      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1>{quietDashboard&&<span className="quiet-dashboard-badge">Testpagina</span>}</div>
+      <div className="tracker-dashboard-heading"><h1 id="tracker-dashboard-title">Containerdashboard</h1>{(quietDashboard||articleHoverDashboard)&&<span className="quiet-dashboard-badge">{articleHoverDashboard?'Testpagina · Artikeltips':'Testpagina'}</span>}</div>
       <div className="tracker-search">
        <div className="tracker-search-field"><Search size={18} aria-hidden="true"/><input id="dashboard-search" type="search" aria-label="Zoeken op dashboard" placeholder={desktop?(repDashboard?'Zoek op container, schip of artikel':'Zoek op container, B/L, boeking, schip, artikel of order'):'Zoek in containers'} value={visibleDashboardQuery} onChange={e=>{setVisibleDashboardQuery(e.target.value)}}/></div>
        {visibleDashboardQuery&&<button type="button" className="secondary" onClick={()=>{setVisibleDashboardQuery('')}}><X size={15} aria-hidden="true"/>Wissen</button>}
       </div>
 
       {!loading&&dashboardResults.length===0&&<div className="tracker-empty"><Box size={28} aria-hidden="true"/><h3>{active.length===0?'Geen actieve containers':'Geen containers gevonden'}</h3><p>{active.length===0?'Nieuwe containers verschijnen hier.':'Probeer een ander deel van de naam of het nummer.'}</p></div>}
-      <div className="container-dashboard-grid">{dashboardResults.map(dashboardCard)}</div>
+      {articleHoverDashboard?<ArticleHoverGrid>{dashboardResults.map(dashboardCard)}</ArticleHoverGrid>:<div className="container-dashboard-grid">{dashboardResults.map(dashboardCard)}</div>}
      </section>
     </>}
 {!rep&&view==='containers'&&<><h2>Nieuwe container</h2><p style={{fontSize:13}}>Na opslaan zoekt Tracking One op containernummer, B/L en boekingsnummer. Zo nodig volgt het vaarschema, daarna Safecube. Dit kan tegoed gebruiken.</p>{containerNotice&&<p role="status">{containerNotice}</p>}<form className="grid" onSubmit={createContainer}><label>Containernummer<input required autoCapitalize="characters" autoCorrect="off" value={draft.container_number} onChange={e=>setDraft({...draft,container_number:e.target.value})}/></label><div><label>{trackingReferenceLabel} (optioneel)<input aria-describedby="new-reference-help" type="text" autoCapitalize="characters" autoCorrect="off" maxLength={100} value={draft.bl_number} onChange={e=>setDraft({...draft,bl_number:e.target.value})}/></label><small id="new-reference-help" style={{display:"block",marginTop:5}}>Gebruik het nummer van de rederij, niet de interne referentie van je leverancier of expediteur.</small></div><label>Rederij<select value={newCarrier} onChange={e=>setNewCarrier(e.target.value)}><option value="">Automatisch herkennen (kan onjuist zijn)</option>{Object.entries(carrierOptions(sealines)).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label><div className="tracker-create-voyage">
@@ -845,7 +910,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
 {deletingContainer&&<DeleteContainerDialog key={deletingContainer.id} container={deletingContainer} onRemove={removeActiveContainer} onCancel={()=>setDeletingContainer(null)} onDocuments={id=>{setDeletingContainer(null);openDetails(id)}}/>}</>}
 {!rep&&view==='archived'&&<><h2>Gearchiveerde containers</h2><p>Gearchiveerde containers blijven bewaard en kunnen worden teruggezet.</p>{data.filter(c=>c.archived).length===0&&<p>Het archief is nog leeg.</p>}{data.filter(c=>c.archived).map(c=>containerOverview(c,true))}</>}
 {!rep&&!isRepPreview&&view==='detail'&&(!current?(linkedDetailsStatus||<p>Kies eerst een container op het dashboard.</p>):<>
- <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin===QUIET_DASHBOARD&&canQuietDashboard?QUIET_DASHBOARD:origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
+ <div className="tracker-dashboard-heading tracker-detail-heading"><h2>{current.container_number}</h2><button className="secondary" onClick={()=>changeView(origin===ARTICLE_HOVER_DASHBOARD&&canArticleHoverDashboard?ARTICLE_HOVER_DASHBOARD:origin===QUIET_DASHBOARD&&canQuietDashboard?QUIET_DASHBOARD:origin==='testv2'&&canTestV2?'testv2':origin==='world-map'?'world-map':'containers')}>Terug</button></div>
  <article aria-labelledby="tracker-status-title" className="tracker-detail-status">
   <div className="tracker-detail-tools"><h3 id="tracker-status-title">Containerstatus</h3>{!current.archived&&<button type="button" disabled={etaRetryBusy||creatingContainer} onClick={()=>retryEta(current)}>{etaRetryBusy?'Bezig...':'ETA ophalen'}</button>}</div>
   <dl className="tracker-detail-facts">
