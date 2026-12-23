@@ -20,8 +20,9 @@ Deno.serve(async(req)=>{
  if(!key)return reply({error:"missing_api_key"},503);
  let body;try{body=await req.json()}catch{return reply({error:"bad_request"},400)}
  const origin=body.origin;
- const providerOrigin=origin==="CNNGB"?"CNNBO":origin; const providerDestination="NLROT";
- if(!["CNNGB","CNSHA"].includes(origin))return reply({error:"unsupported_route"},400);
+ const providerOrigin=origin==="CNNGB"?"CNNBO":origin==="CNXMN"?"CNXIA":origin; const providerDestination="NLROT";
+ if(!["CNNGB","CNSHA","CNTJN","CNXMN"].includes(origin))return reply({error:"unsupported_route"},400);
+ if(body.action==="validate")return reply({status:"ready",origin,providerOrigin,providerDestination});
  const week=weekStart();
  const identity={origin,destination:"NLRTM",week_start:week};
  const filter="?origin=eq."+origin+"&destination=eq.NLRTM&week_start=eq."+week;

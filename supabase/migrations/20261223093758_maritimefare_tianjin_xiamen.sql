@@ -1,0 +1,1 @@
+alter table public.maritimefare_weekly_rates drop constraint maritimefare_weekly_rates_origin_check, add constraint maritimefare_weekly_rates_origin_check check (origin in ('CNNGB','CNSHA','CNTJN','CNXMN'));

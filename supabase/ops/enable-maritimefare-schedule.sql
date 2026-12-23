@@ -5,7 +5,7 @@ select net.http_post(
  body:=jsonb_build_object('origin',r.origin),
  timeout_milliseconds:=45000
 )
-from (values ('CNNGB'),('CNSHA')) r(origin)
+from (values ('CNNGB'),('CNSHA'),('CNTJN'),('CNXMN')) r(origin)
 where extract(hour from now() at time zone 'Europe/Amsterdam')=8
 and not exists (select 1 from public.maritimefare_weekly_rates w where w.origin=r.origin and w.destination='NLRTM' and w.week_start=date_trunc('week',now() at time zone 'Europe/Amsterdam')::date);
 $job$);

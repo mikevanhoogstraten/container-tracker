@@ -1,4 +1,4 @@
-export const maritimeOrigins = {Ningbo:'CNNGB',Shanghai:'CNSHA'};
+export const maritimeOrigins = {Ningbo:'CNNGB',Shanghai:'CNSHA',Tianjin:'CNTJN',Xiamen:'CNXMN'};
 export const maritimeSizes=['20GP','40GP','40HQ'];
 export function maritimeMonth(rows,origin,date,size){
  const matches=rows.filter(r=>r.origin===origin&&r.week_start?.startsWith(date)&&Number.isFinite(r.containers?.[size]?.typical)&&r.containers[size].typical>0);
