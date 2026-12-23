@@ -806,7 +806,7 @@ return <DesktopBoat busy={loading||(view==='detail'&&etaRetryBusy)||(view==='con
     {error&&<p className="error" role="alert">{error}</p>}{loading&&!repSearchPage&&<p role="status">Laden…</p>}
     {commodityPricesEnabled&&!rep&&view==='commodity-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><CommodityPrices/></React.Suspense>}
     {commodityPricesEnabled&&!rep&&view==='paper-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><PaperPrices/></React.Suspense>}
-    {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><FreightTrend/></React.Suspense>}
+    {commodityPricesEnabled&&!rep&&view==='freight-prices'&&<React.Suspense fallback={<BoatLoadingText>Prijzen laden…</BoatLoadingText>}><FreightTrend db={db}/></React.Suspense>}
     {blPreviewEnabled&&view===BL_PREVIEW&&<React.Suspense fallback={<BoatLoadingText>B/L-proef laden…</BoatLoadingText>}><BlPreviewPage/></React.Suspense>}
     {!rep&&view==='loas'&&<LoaPage db={db} carriers={Object.values(carrierOptions(sealines))}/>}
     {view==='world-map'&&<React.Suspense fallback={<BoatLoadingText>Wereldkaart laden…</BoatLoadingText>}><WorldMap key={session.user.id} accountId={session.user.id} db={db} containers={data} loading={loading} onDetails={openDetails} compact={!desktop} mobileToolbar={mapMobileToolbar} focusRequest={mapFocus}/></React.Suspense>}
