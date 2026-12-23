@@ -5,7 +5,7 @@ import CambayExport from './CambayExport.jsx';
 import UnloadingTools,{UnloadingProgress} from './UnloadingTools.jsx';
 import {readUnloadingLink} from './unloading-tools.js';
 import {aisCacheKey,writeAisCache} from './ais-cache.js';
-import React,{useEffect,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, House, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
+import React,{useEffect,useMemo,useRef,useState} from 'react';import{createRoot}from'react-dom/client';import{createClient}from'@supabase/supabase-js';import { Archive, ArrowUpRight, Box, Check, Copy, ExternalLink, FileText, Globe2, House, ChevronLeft, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Plus, Search, Ship, X } from 'lucide-react';import './style.css';
 import CarrierBrand,{CarrierCardMark} from './CarrierBrand.jsx';
 import {carrierBrand} from './carrier-brand.js';
 import LoaPage from './LoaPage.jsx';
@@ -80,7 +80,7 @@ function ArticleHoverGrid({children}){
   const events=[['pointerover',over],['pointermove',move],['pointerout',out],['focusin',focus],['focusout',blur],['pointercancel',hide]];
   for(const [name,fn] of events)scope.addEventListener(name,fn);
   window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);window.addEventListener('blur',hide);document.addEventListener('keydown',key);
-  const observer=new MutationObserver(()=>{if(active&&!active.isConnected)hide()});observer.observe(scope,{childList:true,subtree:true});
+  const observer=new MutationObserver(records=>{if(active&&!active.isConnected){hide();return}if(active&&point&&records.some(record=>record.type==='attributes'&&record.target===active))show(active,point.x,point.y)});observer.observe(scope,{childList:true,subtree:true,attributes:true,attributeFilter:['data-description','data-packaging','data-quantity']});
   return()=>{hide();observer.disconnect();for(const [name,fn] of events)scope.removeEventListener(name,fn);window.removeEventListener('scroll',hide,true);window.removeEventListener('resize',hide);window.removeEventListener('blur',hide);document.removeEventListener('keydown',key)}
  },[]);
  return <><style>{`
@@ -285,6 +285,39 @@ const quietDashboard=canQuietDashboard&&view===QUIET_DASHBOARD;
  const canArticleHoverDashboard=desktop&&!rep&&dashboardPreviewEnabled===true;
  const articleHoverDashboard=canArticleHoverDashboard&&view===ARTICLE_HOVER_DASHBOARD;
  const [articleHoverQuery,setArticleHoverQuery]=useState('');
+ const [articleHoverCatalog,setArticleHoverCatalog]=useState({key:'',items:new Map()});
+ const articleHoverCatalogKey=useMemo(()=>{
+  if(!canArticleHoverDashboard)return '';
+  return JSON.stringify([...new Set(data.filter(c=>!c.archived).flatMap(c=>(c.container_suppliers||[]).flatMap(s=>(s.article_lines||[]).map(i=>String(i.article_number??'').trim().toUpperCase()).filter(Boolean))))].sort());
+ },[canArticleHoverDashboard,data]);
+ useEffect(()=>{
+  if(!canArticleHoverDashboard||!articleHoverCatalogKey)return;
+  let cancelled=false;
+  async function preload(){
+   const codes=JSON.parse(articleHoverCatalogKey),items=new Map();
+   try{
+    // Load only active SKUs, once per changed list, outside hover events.
+    for(let start=0;start<codes.length;start+=80){
+     const result=await db.from('article_catalog').select('article_code,description,packaging').in('article_code',codes.slice(start,start+80));
+     if(cancelled)return;
+     if(result.error)throw result.error;
+     for(const row of result.data||[])items.set(row.article_code,row);
+    }
+   }catch{/* Existing article line and honest unknown packaging remain usable. */}
+   if(!cancelled)setArticleHoverCatalog({key:articleHoverCatalogKey,items});
+  }
+  void preload();
+  return()=>{cancelled=true};
+ },[canArticleHoverDashboard,articleHoverCatalogKey]);
+ function getHoverArticleData(line){
+  const found=articleHoverCatalog.items.get(String(line.article_number??'').trim().toUpperCase());
+  return {
+   tabIndex:0,"data-article-tip":"true",
+   "data-description":String(found?.description||line.description||'').trim(),
+   "data-packaging":articleHoverCatalog.key!==articleHoverCatalogKey&&!found?'Wordt opgehaald…':String(found?.packaging||'').trim(),
+   "data-quantity":articleTipQuantity(line.quantity),"aria-describedby":ARTICLE_TIP_ID
+  };
+ }
  useEffect(()=>{if(view===ARTICLE_HOVER_DASHBOARD&&!canArticleHoverDashboard)setView(rep?'search':'dashboard')},[view,canArticleHoverDashboard,rep]);
 const [quietDashboardQuery,setQuietDashboardQuery]=useState('');
 useEffect(()=>{if(view===QUIET_DASHBOARD&&!canQuietDashboard)setView(rep?'search':'dashboard')},[view,canQuietDashboard,rep]);
@@ -738,7 +771,7 @@ function dashboardCard(c){
   <div className="tracker-card-suppliers">
    {!quietDashboard&&<small>{repDashboard?'Artikelen':'Leveranciers en artikelen'}</small>}
    <div>
-    {groups.length===0?<span className="tracker-supplier-empty">{repDashboard?'Geen artikelen':'Geen leveranciers'}</span>:groups.map((s,index)=><div key={s.id??s.article_lines?.[0]?.id??index} className="tracker-supplier">{!repDashboard&&<strong>{s.supplier_name}</strong>}{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number" {...(articleHoverDashboard?{tabIndex:0,"data-article-tip":"true","data-description":String(i.description??"").trim(),"data-packaging":String(i.packaging??"").trim(),"data-quantity":articleTipQuantity(i.quantity),"aria-describedby":ARTICLE_TIP_ID}:{})}>{i.article_number||'—'}</div>)}</div>)}
+    {groups.length===0?<span className="tracker-supplier-empty">{repDashboard?'Geen artikelen':'Geen leveranciers'}</span>:groups.map((s,index)=><div key={s.id??s.article_lines?.[0]?.id??index} className="tracker-supplier">{!repDashboard&&<strong>{s.supplier_name}</strong>}{(s.article_lines||[]).length===0?<div className="tracker-supplier-empty">Geen artikelen</div>:s.article_lines.map(i=><div key={i.id} className="tracker-article-number" {...(articleHoverDashboard?getHoverArticleData(i):{})}>{i.article_number||'—'}</div>)}</div>)}
    </div>
   </div>
   {quietDashboard&&cardMeta}
