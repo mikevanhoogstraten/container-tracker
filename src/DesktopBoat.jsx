@@ -7,12 +7,12 @@ const BusyContext=createContext(null);
 const IDLE_MS=60_000;
 const events=['pointermove','pointerdown','keydown','wheel','touchstart','focusin'];
 const random=(a,b)=>a+Math.random()*(b-a);
-function makeCrossing(){
+function makeCrossing(forceIdleMotion=false){
  const w=window.innerWidth,h=window.innerHeight;
  const imageW=Math.min(250,.25*w),imageH=imageW*246/516;
  const margin=imageW+14,vertical=imageH+14;
  const x=()=>random(w*.1,w*.9), y=()=>random(h*.14,h*.78);
- const edges=[()=>[-margin,y()],()=>[w+margin,y()],()=>[x(),-vertical],()=>[x(),h+vertical]];
+ const edges=[()=>[-margin,y()],()=>[w+(forceIdleMotion?14:margin),y()],()=>[x(),-vertical],()=>[x(),h+(forceIdleMotion?14:vertical)]];
  const a=Math.floor(Math.random()*4);
  const b=(a+1+Math.floor(Math.random()*3))%4;
  const [x0,y0]=edges[a](),[x1,y1]=edges[b]();
@@ -31,7 +31,7 @@ export function BoatLoadingText({children}){
  useBoatLoading(true);
  return <p role="status">{children}</p>;
 }
-export default function DesktopBoat({busy=false,children}){
+export default function DesktopBoat({busy=false,forceIdleMotion=false,children}){
  const desktop=useDesktopLayout();
  const [loading,setLoading]=useState(0),[crossing,setCrossing]=useState(null);
  const change=useCallback(delta=>setLoading(n=>n+delta),[]);
@@ -39,16 +39,25 @@ export default function DesktopBoat({busy=false,children}){
  useEffect(()=>{
   if(!desktop)return;
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let timeout;
-  function reset(){
+  let timeout,lastPointer;
+  function reset(event){
+   // Remote Desktop can repeat mousemove notifications without moving the pointer.
+   if(forceIdleMotion&&event?.type==='pointermove'){
+    const next=[event.clientX,event.clientY];
+    if(lastPointer&&lastPointer[0]===next[0]&&lastPointer[1]===next[1])return;
+    lastPointer=next;
+   }
+   resetTimer();
+  }
+  function resetTimer(){
    clearTimeout(timeout);
    if(cruising.current){cruising.current=false;setCrossing(null)}
-   if(document.visibilityState!=='visible'||reduce.matches)return;
+   if(document.visibilityState!=='visible'||(!forceIdleMotion&&reduce.matches))return;
    timeout=setTimeout(()=>{
-    if(document.visibilityState!=='visible'||reduce.matches)return;
+    if(document.visibilityState!=='visible'||(!forceIdleMotion&&reduce.matches))return;
     if(document.querySelector('dialog[open]')){reset();return;}
     cruising.current=true;
-    setCrossing({...makeCrossing(),id:++serial.current});
+    setCrossing({...makeCrossing(forceIdleMotion),id:++serial.current});
    },IDLE_MS);
   }
   for(const name of events)window.addEventListener(name,reset,{passive:true,capture:true});
@@ -64,13 +73,13 @@ export default function DesktopBoat({busy=false,children}){
    reduce.removeEventListener('change',reset);
    cruising.current=false;setCrossing(null);
   };
- },[desktop]);
+ },[desktop,forceIdleMotion]);
  return <BusyContext.Provider value={desktop?change:null}>
   {children}
   {desktop&&createPortal(crossing
-   ? <div className="tracker-boat-overlay" aria-hidden="true">
+   ? <div className={'tracker-boat-overlay'+(forceIdleMotion?' tracker-boat-force-motion':'')} aria-hidden="true">
      <div key={crossing.id} className="tracker-boat-crossing" style={crossing.style} onAnimationEnd={e=>{
-      if(e.target===e.currentTarget&&cruising.current)setCrossing({...makeCrossing(),id:++serial.current});
+      if(e.target===e.currentTarget&&cruising.current)setCrossing({...makeCrossing(forceIdleMotion),id:++serial.current});
      }}><img decoding="async" src={boatImage} alt="" draggable="false"/></div>
     </div>
    : (busy||loading>0)&&<img decoding="async" fetchPriority="low" className="tracker-boat-loading" src={boatImage} alt="" aria-hidden="true" draggable="false"/>,document.body)}

@@ -20,6 +20,9 @@
  from{transform:translate3d(var(--boat-x0),var(--boat-y0),0)}
  to{transform:translate3d(var(--boat-x1),var(--boat-y1),0)}
 }
-@media (max-width:760px),(prefers-reduced-motion:reduce){
+@media (max-width:760px){
  .tracker-boat-overlay,.tracker-boat-loading{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){
+ .tracker-boat-overlay:not(.tracker-boat-force-motion),.tracker-boat-loading{display:none!important}
 }
